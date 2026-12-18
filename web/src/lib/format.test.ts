@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { duration, parseXlm, percent, xlm } from "./format";
+import { duration, formatDate, parseXlm, percent, xlm } from "./format";
 
 describe("xlm", () => {
   it("formats stroops with seven decimals, dropping trailing zeros", () => {
@@ -37,5 +37,11 @@ describe("percent", () => {
   it("turns basis points into a percentage", () => {
     expect(percent(1_000)).toBe("10%");
     expect(percent(3_333)).toBe("33.33%");
+  });
+});
+
+describe("formatDate", () => {
+  it("writes the date the US way", () => {
+    expect(formatDate(new Date(2026, 11, 18, 16, 32))).toMatch(/^Dec 18, 2026, 4:32\sPM$/);
   });
 });

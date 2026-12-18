@@ -1,7 +1,7 @@
 import type { ContractEvent, Deal } from "../contract";
 import type { Activity } from "../lib/chain";
 import { EXPLORER } from "../config";
-import { percent, shortAddress, xlm } from "../lib/format";
+import { formatDate, percent, shortAddress, xlm } from "../lib/format";
 
 export function ActivityList({ activity, deal }: { activity: { items: Activity[]; complete: boolean } | null; deal: Deal }) {
   if (!activity) return <p className="muted">Loading the deal’s history…</p>;
@@ -13,7 +13,7 @@ export function ActivityList({ activity, deal }: { activity: { items: Activity[]
           {items.map((a, i) => (
             <li key={`${a.txHash}-${i}`}>
               <time dateTime={a.at.toISOString()} className="small muted">
-                {a.at.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                {formatDate(a.at)}
               </time>
               <span>{describe(a.event, deal)}</span>
               <a className="small" href={`${EXPLORER}/tx/${a.txHash}`}>
@@ -50,6 +50,8 @@ function who(address: unknown, deal: Deal): string {
 function describe(e: ContractEvent, deal: Deal): string {
   const d = e.data as Record<string, unknown>;
   const amount = (k: string) => xlm((d[k] as bigint | undefined) ?? 0n);
+  // A deal without an agent never pays one, so the sentence leaves the agent out.
+  const agentPart = deal.agent ? `, ${amount("agent_amount")} to the agent` : "";
   switch (e.name) {
     case "DealCreated":
       return `The provider created the deal for ${amount("total")}.`;
@@ -66,13 +68,13 @@ function describe(e: ContractEvent, deal: Deal): string {
     case "Frozen":
       return `The client froze ${stageNo(d.stage as number)}.`;
     case "Released":
-      return `${capital(stageNo(d.stage as number))} was paid: ${amount("payout_amount")} to the payout address, ${amount("agent_amount")} to the agent.`;
+      return `${capital(stageNo(d.stage as number))} was paid: ${amount("payout_amount")} to the payout address${agentPart}.`;
     case "Refunded":
       return `${capital(stageNo(d.stage as number))} was refunded: ${amount("amount")} to the client.`;
     case "SettlementOffered":
       return `A split of ${stageNo(d.stage as number)} was offered: ${percent(Number(d.provider_bps))} to the provider side.`;
     case "Split":
-      return `${capital(stageNo(d.stage as number))} was split: ${amount("client_amount")} to the client, ${amount("payout_amount")} to the payout address, ${amount("agent_amount")} to the agent.`;
+      return `${capital(stageNo(d.stage as number))} was split: ${amount("client_amount")} to the client, ${amount("payout_amount")} to the payout address${agentPart}.`;
     case "RouteProposed":
       return `The provider proposed a new payout address, ${shortAddress(String(d.new_payout))}.`;
     case "RouteConfirmed":

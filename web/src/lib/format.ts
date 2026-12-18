@@ -48,10 +48,12 @@ export function until(target: number | bigint, now: number): string {
 }
 
 export function dateTime(seconds: number | bigint): string {
-  return new Date(Number(seconds) * 1000).toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+  return formatDate(new Date(Number(seconds) * 1000));
+}
+
+/** US date and time, in the reader's own time zone: "Dec 18, 2026, 4:32 PM". */
+export function formatDate(date: Date): string {
+  return date.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
 }
 
 export function shortAddress(a: string): string {
