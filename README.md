@@ -85,7 +85,7 @@ Prerequisites:
 
 | Tool | Version | Needed for |
 |---|---|---|
-| Rust | 1.96.0, installed automatically from `rust-toolchain.toml` by rustup | Contract and tests |
+| Rust | 1.100.1, installed automatically from `rust-toolchain.toml` by rustup | Contract and tests |
 | [Stellar CLI](https://developers.stellar.org/docs/tools/cli) | 30.0.1 | Demo and deploy |
 | Bash | Any; on Windows use Git Bash | Demo and deploy scripts |
 | Node.js | 22.12 or later | Website |

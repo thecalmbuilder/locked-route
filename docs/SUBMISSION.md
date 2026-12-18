@@ -69,7 +69,7 @@ scripts/demo.sh   # five stories on testnet, about four minutes
 cd web && npm ci && npm run dev
 ```
 
-Needs Rust 1.96.0, Stellar CLI 30.0.1 and Node 22.12 or later. No secrets or environment variables. AGENTS.md lists every command with its expected output.
+Needs Rust 1.100.1, Stellar CLI 30.0.1 and Node 22.12 or later. No secrets or environment variables. AGENTS.md lists every command with its expected output.
 
 ### Tests
 

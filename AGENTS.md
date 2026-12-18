@@ -16,7 +16,7 @@ Exact steps to build, test and run Locked Route. Testnet only. No secrets or env
 
 | Tool | Version | Check |
 |---|---|---|
-| Rust | 1.96.0 with target `wasm32v1-none` (rustup installs both from `rust-toolchain.toml`) | `rustc --version` |
+| Rust | 1.100.1 with target `wasm32v1-none` (rustup installs both from `rust-toolchain.toml`) | `rustc --version` |
 | Stellar CLI | 30.0.1 | `stellar --version` |
 | Node.js | 22.12 or later | `node --version` |
 | Bash | Any. On Windows, Git Bash | |
