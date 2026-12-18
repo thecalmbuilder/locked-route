@@ -569,3 +569,7 @@ Changes to this spec made during the build. Newest last.
 | Dec 18 | Every waiting period and `deliver_within` must be between 1 second and 1 year | A zero silence window or release delay would remove the client's veto |
 | Dec 18 | Extra role checks: the client may not be the provider or the agent; no exit may be the contract itself; a new payout may not be the client, the resolver or the contract | Keeps every exit attributable to one role, which the exits invariant relies on |
 | Dec 18 | Basis-point math uses `(a / 10000) * b + (a % 10000) * b / 10000` | Exact floor that cannot overflow, so no stage can become unpayable |
+| Dec 18 | Deployed `CDPAJFVNVUYBDWG4BS2YUFPE4VJSDZGBKQANA2UM75E3FISWXDCSKEH3` with `scripts/deploy.sh` | Official testnet deployment, recorded in `deployments/testnet.json`. An earlier manual deploy (`CATAVDIW...`) only tested the CLI output format and is not used |
+| Dec 18 | `scripts/demo.sh` starts the deals for stories 3 and 4 before story 1, and retries a call that fails with TooEarly | Lets the waiting periods overlap, which keeps the run under five minutes (233 s with a cold contract build). The retry covers the ledger clock trailing the local clock |
+| Dec 18 | Story 2 also shows a tampered website asking the client to fund with the attacker's payout address | Demonstrates why `fund` takes `expected_payout` |
+| Dec 18 | Demo keys live in `scripts/.demo/` through `--config-dir` | Keeps generated keys out of the repo and out of the user's global Stellar config |
