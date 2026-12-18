@@ -1,0 +1,71 @@
+name: Release contract
+
+# A tag like v1.0.0 builds the contract wasm in the pinned Stellar CLI image,
+# attests it (SEP-55) and attaches it to a GitHub release. That exact file is
+# what scripts/deploy.sh --wasm deploys and what is published to the Stellar
+# Registry. A manual run only builds and checks; it publishes nothing.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      sha256: ${{ steps.hash.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build twice and require identical bytes
+        id: hash
+        run: |
+          first=$(scripts/build-release.sh | tail -n 1)
+          cp target/wasm32v1-none/release/locked_route.wasm "$RUNNER_TEMP/first.wasm"
+          sudo rm -rf target
+          second=$(scripts/build-release.sh | tail -n 1)
+          echo "First build:  $first"
+          echo "Second build: $second"
+          test "$first" = "$second"
+          echo "sha256=$first" >> "$GITHUB_OUTPUT"
+      - name: Show the contract meta
+        run: |
+          docker run --rm -v "$PWD:/source" \
+            docker.io/stellar/stellar-cli:30.0.1@sha256:889575d3764d55e3301bef4eefefe073105e8585eddad313027cb92074ec37bb \
+            contract info meta --wasm target/wasm32v1-none/release/locked_route.wasm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: locked_route.wasm
+          path: target/wasm32v1-none/release/locked_route.wasm
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: locked_route.wasm
+      - name: Check the downloaded file is the one built
+        run: echo "${{ needs.build.outputs.sha256 }}  locked_route.wasm" | sha256sum --check
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: locked_route.wasm
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          SHA256: ${{ needs.build.outputs.sha256 }}
+        run: |
+          sha256sum locked_route.wasm > locked_route.wasm.sha256
+          gh release create "$TAG" locked_route.wasm locked_route.wasm.sha256 \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Locked Route $TAG" \
+            --notes "Contract wasm built by scripts/build-release.sh in the pinned Stellar CLI 30.0.1 image. SHA-256: \`$SHA256\`. Rebuild and compare with scripts/verify-build.sh."
