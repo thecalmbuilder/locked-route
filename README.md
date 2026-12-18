@@ -97,7 +97,7 @@ Prerequisites:
 No environment variables or secrets are needed. The scripts create their own testnet accounts and fund them with Friendbot.
 
 ```
-# Contract tests: 49 tests, about three minutes in debug mode
+# Contract tests: 59 tests, about five minutes on a first run in debug mode
 # (cargo test --release runs them in about a minute after its own build)
 cargo test
 
@@ -119,6 +119,8 @@ To act on a deal in the browser you need a Stellar wallet set to testnet, such a
 ### Check the deployed code
 
 The contract on testnet is the build of tag `v1.0.0`. Its wasm hash is `8d5a74673fdf4079756d7ecff580b894c265839a9bd569a0199152832183df23`. Three independent ways to confirm it:
+
+The quickest: open the contract in [Stellar Lab](https://lab.stellar.org/r/testnet/contract/CBSZMTK2GD6FCYVJDXUN5Y7WX43W3F2A2RKPNRCRDBVQFAXXYHCYHHVM). It shows **Verified Build**: the deployed wasm matches a GitHub Actions build attestation from this repository (SEP-55). That confirms where the code came from, not that it is safe.
 
 1. **GitHub attestation (SEP-55).** Download the deployed wasm and check the build provenance GitHub signed for it:
    ```

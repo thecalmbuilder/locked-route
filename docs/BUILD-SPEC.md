@@ -530,30 +530,32 @@ Pitfalls from the hackathon FAQ that apply here: a submitted transaction returns
 
 ## 14. Final check before the owner submits
 
+Checked December 19, 2026 (M6 freeze), against commit `cd3e67c` and the live site. Notes in italics.
+
 Working product
-- [ ] A fresh clone builds and `cargo test` passes.
-- [ ] `scripts/demo.sh` completes all five stories against the deployed contract.
-- [ ] The contract ID is the same in `deployments/testnet.json`, README, `AGENTS.md`, the website and `docs/SUBMISSION.md`.
-- [ ] The live site loads, and a deal can be created, funded and released in the browser.
-- [ ] Every link in the README and `docs/SUBMISSION.md` opens.
+- [x] A fresh clone builds and `cargo test` passes. *A fresh clone of the public repo followed every AGENTS.md command: 59 contract tests, fmt, clippy, wasm build, `npm ci`, lint, 34 website tests, build, and the testnet flow test all passed.*
+- [x] `scripts/demo.sh` completes all five stories against the deployed contract. *Six stories since S1; all passed from the fresh clone in 216 s.*
+- [x] The contract ID is the same in `deployments/testnet.json`, README, `AGENTS.md`, the website and `docs/SUBMISSION.md`. *Also in THREAT-MODEL.md, DEMO-RUN.md and RELEASE.md. The site reads it from deployments/testnet.json.*
+- [x] The live site loads, and a deal can be created, funded and released in the browser. *The owner tested create, pay, deliver, approve, release, freeze and split (Dec 18), and cancellation on the live site (deal 8, Dec 19), with Varial.*
+- [x] Every link in the README and `docs/SUBMISSION.md` opens. *Every external link returned 200; every relative link resolves.*
 
 Innovation
-- [ ] The README explains the locked route and fixed exits in the first screen.
-- [ ] The comparison with Pacta and Trustless Work is accurate and fair.
+- [x] The README explains the locked route and fixed exits in the first screen.
+- [x] The comparison with Pacta and Trustless Work is accurate and fair. *Checked against the Pacta README and the Trustless Work docs; it credits what both do that Locked Route does not.*
 
 Market fit
-- [ ] The investment migration template reads like a real engagement.
-- [ ] The deal page makes sense to someone who has never used a blockchain.
+- [x] The investment migration template reads like a real engagement. *Replaced by the owner's decision: Freelance project, Monthly retainer, Order with delivery, Booking deposit and a Blank deal.*
+- [ ] The deal page makes sense to someone who has never used a blockchain. *Plain words throughout, but not yet tested with such a person.*
 
 Code quality
-- [ ] No lint warnings, no dead code, no secrets, CI green.
-- [ ] Each of the six invariants links to a test.
-- [ ] The honest scope table lists everything that is not built, not verified or not audited.
+- [x] No lint warnings, no dead code, no secrets, CI green. *One unused constant (`LAB_FRIENDBOT`) removed at the freeze.*
+- [x] Each of the six invariants links to a test.
+- [x] The honest scope table lists everything that is not built, not verified or not audited.
 
 Rules
-- [ ] No secret keys anywhere in the repo or its history.
-- [ ] No hidden text and nothing written to influence a reviewer.
-- [ ] All code was written during the contest window.
+- [x] No secret keys anywhere in the repo or its history. *A scan of every commit found none.*
+- [x] No hidden text and nothing written to influence a reviewer.
+- [x] All code was written during the contest window. *First commit December 18, 2026; the window opened December 14.*
 
 ---
 

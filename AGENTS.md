@@ -27,9 +27,9 @@ Run from the repository root unless stated.
 
 | Step | Command | Expected result |
 |---|---|---|
-| Contract tests | `cargo test` | `test result: ok. 59 passed; 0 failed`, after about three minutes in debug mode. `cargo test --release` is faster once built. The property test runs 256 cases by default; CI sets `PROPTEST_CASES=3000` |
+| Contract tests | `cargo test` | `test result: ok. 59 passed; 0 failed`, after about five minutes on a first run (build included) in debug mode. `cargo test --release` is faster once built. The property test runs 256 cases by default; CI sets `PROPTEST_CASES=3000` |
 | Lint | `cargo fmt --all --check` and `cargo clippy --all-targets -- -D warnings` | No output from fmt, no warnings from clippy |
-| Build the contract | `stellar contract build` | `target/wasm32v1-none/release/locked_route.wasm`, about 27 KB |
+| Build the contract | `stellar contract build` | `target/wasm32v1-none/release/locked_route.wasm`, about 29 KB |
 | Demo on testnet | `scripts/demo.sh` | About five minutes. Prints each step, ends with `All six stories completed in <N>s. Record written to docs/DEMO-RUN.md`, exit code 0 |
 | Demo on a fresh contract | `scripts/demo.sh --fresh` | Same, against a new copy deployed for that run only |
 | Deploy a new copy | `scripts/deploy.sh` | Prints the new contract ID and rewrites `deployments/testnet.json` |

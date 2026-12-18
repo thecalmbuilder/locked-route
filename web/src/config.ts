@@ -7,7 +7,6 @@ export const CONTRACT_ID: string = deployment.contract_id;
 export const TOKEN_ID: string = deployment.native_xlm_token;
 export const RPC_URL = "https://soroban-testnet.stellar.org";
 export const EXPLORER = "https://stellar.expert/explorer/testnet";
-export const LAB_FRIENDBOT = "https://lab.stellar.org/account/fund?$=network$id=testnet";
 export const REPO_URL = "https://github.com/thecalmbuilder/locked-route";
 
 /** Stroops per XLM. Stellar amounts carry seven decimal places. */
