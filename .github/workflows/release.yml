@@ -69,3 +69,16 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --title "Locked Route $TAG" \
             --notes "Contract wasm built by scripts/build-release.sh in the pinned Stellar CLI 30.0.1 image. SHA-256: \`$SHA256\`. Rebuild and compare with scripts/verify-build.sh."
+
+  # A manual run also checks the live deployment end to end: download the
+  # deployed wasm, rebuild its release tag, compare.
+  verify-deployed:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: stellar/stellar-cli@v30.0.1
+      - name: Rebuild the deployed release and compare
+        run: scripts/verify-build.sh
