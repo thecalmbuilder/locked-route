@@ -1,40 +1,24 @@
 import { Link } from "react-router-dom";
 import { SHOWCASE_DEAL, SHOWCASE_TEMPLATE } from "../config";
+import { LockIcon } from "../components/LockIcon";
 
 export function Home() {
   return (
     <div className="stack-lg">
       <section className="hero" aria-labelledby="home-title">
-        <h1 id="home-title">Service deposits that cannot be redirected</h1>
-        <p>The contract can pay only three addresses, all fixed before payment.</p>
-        <div className="actions">
-          <Link className="button" to="/new">
-            Create a deal
-          </Link>
-          <Link className="button secondary" to={`/deal/${SHOWCASE_DEAL}?t=${SHOWCASE_TEMPLATE}`}>
-            See a live deal
-          </Link>
+        <div className="hero-text">
+          <h1 id="home-title">Service deposits that cannot be redirected</h1>
+          <p className="lead">The contract can pay only three addresses, all fixed before payment.</p>
+          <div className="actions">
+            <Link className="button" to="/new">
+              Create a deal
+            </Link>
+            <Link className="button secondary" to={`/deal/${SHOWCASE_DEAL}?t=${SHOWCASE_TEMPLATE}`}>
+              See a live deal
+            </Link>
+          </div>
         </div>
-      </section>
-
-      <section className="panel stack" aria-labelledby="exits-title">
-        <h2 id="exits-title">Where a deposit can go</h2>
-        <RouteDiagram />
-        <ul className="route-list">
-          <li>
-            <strong>Client</strong>: refunds
-          </li>
-          <li>
-            <strong>Payout address</strong>: provider payments
-          </li>
-          <li>
-            <strong>Agent</strong>: a fixed share of each payment
-          </li>
-        </ul>
-        <p className="muted">
-          No email, phone call or edited website can add a fourth address. Changing the payout address needs the
-          provider to propose it, the client to confirm it, and a waiting period of days that either side can stop.
-        </p>
+        <RouteFigure />
       </section>
 
       <section className="stack" aria-labelledby="how-title">
@@ -43,7 +27,10 @@ export function Home() {
           <li>
             <span className="step-n">1</span>
             <h3>The provider sets the terms</h3>
-            <p>Payout address, agent share, stages, deadlines and waiting periods. None of them can change later.</p>
+            <p>
+              Payout address, agent share, stages, deadlines and waiting periods. Only the payout address can change
+              later: the provider proposes, the client confirms, and a waiting period of days lets either side stop it.
+            </p>
           </li>
           <li>
             <span className="step-n">2</span>
@@ -61,50 +48,56 @@ export function Home() {
         </ol>
       </section>
 
-      <section className="panel stack" aria-labelledby="who-title">
-        <h2 id="who-title">Built for deposits between strangers</h2>
-        <p>
-          Investment migration advisers, clinics that treat patients from abroad, and anyone paid up front for work
-          that takes months, by a client they have never met.
-        </p>
+      <section className="panel closing" aria-labelledby="who-title">
+        <div className="stack">
+          <h2 id="who-title">Built for deposits between strangers</h2>
+          <p>
+            Investment migration advisers, clinics that treat patients from abroad, and anyone paid up front for work
+            that takes months, by a client they have never met.
+          </p>
+        </div>
+        <Link className="button" to="/new">
+          Create a deal
+        </Link>
       </section>
     </div>
   );
 }
 
-function RouteDiagram() {
+/** The three exits of every deal, and the fourth that does not exist. Plain HTML so it reflows on any screen. */
+function RouteFigure() {
   return (
-    <svg className="route-diagram" viewBox="0 0 720 210" role="img" aria-labelledby="rd-title rd-desc">
-      <title id="rd-title">The three exits</title>
-      <desc id="rd-desc">
-        The deposit held by the contract can go only to the client as a refund, to the provider’s payout address, or to
-        the agent as a fixed share of each payment.
-      </desc>
-      <rect className="rd-hub" x="250" y="12" width="220" height="62" rx="10" />
-      <text x="360" y="40" textAnchor="middle" fontWeight="650" fontSize="17">
-        Deposit in the contract
-      </text>
-      <text x="360" y="60" textAnchor="middle" fontSize="13" className="muted-text">
-        no admin key, no upgrade, no fee
-      </text>
-      <path className="rd-line" d="M300 74 V110 H120 V140" />
-      <path className="rd-line" d="M360 74 V140" />
-      <path className="rd-line" d="M420 74 V110 H600 V140" />
-      {[
-        { x: 120, title: "Client", sub: "refunds" },
-        { x: 360, title: "Payout address", sub: "provider payments" },
-        { x: 600, title: "Agent", sub: "fixed share of each payment" },
-      ].map((exit) => (
-        <g key={exit.title}>
-          <rect className="rd-exit" x={exit.x - 110} y="140" width="220" height="58" rx="10" />
-          <text x={exit.x} y="166" textAnchor="middle" fontWeight="650" fontSize="16">
-            {exit.title}
-          </text>
-          <text x={exit.x} y="186" textAnchor="middle" fontSize="13" className="muted-text">
-            {exit.sub}
-          </text>
-        </g>
-      ))}
-    </svg>
+    <section className="route" aria-labelledby="route-title">
+      <h2 id="route-title" className="route-title">
+        Where a deposit can go
+      </h2>
+      <div className="route-map">
+        <div className="route-hub">
+          <LockIcon size={20} />
+          <div>
+            <strong>Deposit held by the contract</strong>
+            <span className="small muted">No admin key, no upgrade, no fee</span>
+          </div>
+        </div>
+        <ul className="route-exits">
+          <li>
+            <strong>Client</strong>
+            <span className="muted">Refunds</span>
+          </li>
+          <li>
+            <strong>Payout address</strong>
+            <span className="muted">Provider payments</span>
+          </li>
+          <li>
+            <strong>Agent</strong>
+            <span className="muted">A fixed share of each payment</span>
+          </li>
+          <li className="route-blocked">
+            <strong>Any other address</strong>
+            <span>Not possible. No email, phone call or edited website can add one.</span>
+          </li>
+        </ul>
+      </div>
+    </section>
   );
 }

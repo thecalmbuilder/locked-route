@@ -12,7 +12,7 @@ export function Address({ value, label }: { value: string; label?: string }) {
       </code>
       <button
         type="button"
-        className="button quiet small"
+        className="link-button small"
         onClick={async () => {
           await navigator.clipboard.writeText(value);
           setCopied(true);

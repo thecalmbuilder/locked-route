@@ -196,8 +196,8 @@ export function NewDeal() {
         </p>
       </section>
 
-      <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
-        <legend className="label">
+      <fieldset className="plain-fieldset">
+        <legend>
           <h2>Start from a template</h2>
         </legend>
         <div className="template-list">

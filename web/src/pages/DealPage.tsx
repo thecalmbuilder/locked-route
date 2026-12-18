@@ -99,20 +99,20 @@ export function DealPage() {
     <div className="stack-lg">
       <section className="stack" aria-labelledby="deal-title">
         <div className="deal-head">
-          <div className="stack">
+          <div className="deal-title">
             <h1 id="deal-title">Deal {idText}</h1>
-            <p className="muted">
-              {status === "Open" && `Waiting for the client to pay. Open for payment until ${dateTime(deal.fund_by)}.`}
-              {status === "Funded" && `Funded on ${dateTime(deal.funded_at ?? 0n)}.`}
-              {status === "Closed" && "Every stage is settled. Nothing is held any more."}
-              {status === "Cancelled" && "The provider withdrew this deal before anyone paid."}
-            </p>
+            <span className="status-tag" data-tone={status}>
+              {statusLabel(status)}
+            </span>
           </div>
-          <span className="status-tag" data-tone={status}>
-            {statusLabel(status)}
-          </span>
+          <p className="muted">
+            {status === "Open" && `Waiting for the client to pay. Open for payment until ${dateTime(deal.fund_by)}.`}
+            {status === "Funded" && `Funded on ${dateTime(deal.funded_at ?? 0n)}.`}
+            {status === "Closed" && "Every stage is settled. Nothing is held any more."}
+            {status === "Cancelled" && "The provider withdrew this deal before anyone paid."}
+          </p>
         </div>
-        <div>
+        <div className="amount-block">
           <p className="amount-locked">{status === "Open" ? xlm(deal.total) : xlm(locked)}</p>
           <p className="muted">
             {status === "Open"
@@ -162,17 +162,27 @@ export function DealPage() {
             </span>
           </div>
         </div>
-        <p className="small muted">
-          The provider signs as <code className="address">{deal.provider}</code>.{" "}
-          {deal.resolver ? (
-            <>
-              The resolver, who can only divide a frozen stage between these addresses, is{" "}
-              <code className="address">{deal.resolver}</code>.
-            </>
-          ) : (
-            "There is no resolver."
-          )}
-        </p>
+        <dl className="parties">
+          <div>
+            <dt>The provider signs as</dt>
+            <dd>
+              <Address value={deal.provider} label="Provider address" />
+            </dd>
+          </div>
+          <div>
+            <dt>Resolver</dt>
+            <dd>
+              {deal.resolver ? (
+                <>
+                  <Address value={deal.resolver} label="Resolver address" />
+                  <span className="small muted">Can only divide a frozen stage between the addresses above.</span>
+                </>
+              ) : (
+                <span className="muted">There is no resolver.</span>
+              )}
+            </dd>
+          </div>
+        </dl>
       </section>
 
       <section className="stack" aria-labelledby="stages-title">
@@ -253,9 +263,10 @@ function RoleLine({ roles, connected, onConnect }: { roles: Set<Role>; connected
     return (
       <p className="small muted">
         Anyone can read this page. To act on the deal,{" "}
-        <button type="button" className="button quiet small" onClick={onConnect}>
+        <button type="button" className="link-button" onClick={onConnect}>
           connect a wallet
         </button>
+        .
       </p>
     );
   }
@@ -422,7 +433,7 @@ function StageCard(props: {
 
   return (
     <li className="stage" aria-labelledby={titleId}>
-      <div className="stack">
+      <div className="stage-head">
         <h3 id={titleId}>{name}</h3>
         <span className="status-tag" data-tone={view.tone}>
           {view.status}

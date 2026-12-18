@@ -1,6 +1,6 @@
-/* Hallmark v2 | direction: custom, from the owner's spec (calm and plain, one typeface, one accent, no gradients) | mode: Operate | signature: the "Where this money can go" panel */
+/* Hallmark v2 | direction: custom, from the owner's spec (calm and plain, one typeface, one accent, no gradients) | mode: Operate | signature: the route map, three solid exits and one dashed path that cannot exist */
 /* critique: daylight office tool for people who move large deposits; trust comes from plain words, visible addresses and nothing decorative. */
-/* Hallmark · waive 39b · button.template holds a template name and a one-line summary · the four template pickers on the new deal page are option cards with aria-pressed, each one large tap target */
+/* Hallmark · waive 39b · button.template holds a template name and a one-line summary · the four template pickers on the new deal page are option cards with aria-pressed, each one large tap target; button.link-button is a text action inside a sentence ("connect a wallet"), an inline target */
 /* Hallmark · dismissed 70 · the deal page shows its success notice only after send() returns a confirmed testnet transaction, with a link to that transaction */
 @import "@fontsource-variable/public-sans";
 
@@ -8,7 +8,7 @@
   --font: "Public Sans Variable", "Public Sans", system-ui, sans-serif;
 
   --bg: #f6f5f1;
-  --surface: #ffffff;
+  --surface: #fefdfa;
   --surface-2: #efede7;
   --ink: #1b1c1e;
   --muted: #565a61;
@@ -17,7 +17,7 @@
 
   --accent: #1e5a4b;
   --accent-hover: #164536;
-  --accent-ink: #ffffff;
+  --accent-ink: #fbfaf6;
   --accent-soft: #e2eee9;
 
   --warn-bg: #fbf0d6;
@@ -104,6 +104,7 @@ h3 {
 p {
   margin: 0;
   max-width: var(--measure);
+  text-wrap: pretty;
 }
 
 a {
@@ -158,11 +159,17 @@ code,
   min-height: 64px;
 }
 .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
   white-space: nowrap;
   font-weight: 700;
   font-size: var(--text-lg);
   color: var(--ink);
   text-decoration: none;
+}
+.wordmark svg {
+  color: var(--accent);
 }
 .wordmark:hover {
   color: var(--ink);
@@ -187,11 +194,12 @@ main {
   padding-block: var(--s7) var(--s8);
 }
 
-.stack > * + * {
+/* :not() lifts these above single-class resets such as `.stage-list { margin: 0 }`. */
+.stack > :not(:first-child) {
   margin-top: var(--s4);
 }
-.stack-lg > * + * {
-  margin-top: var(--s6);
+.stack-lg > :not(:first-child) {
+  margin-top: var(--s7);
 }
 
 .muted {
@@ -302,6 +310,24 @@ main {
 .button.quiet:hover {
   background: var(--accent-soft);
 }
+.link-button {
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+.link-button.small {
+  font-size: var(--text-sm);
+}
+.link-button:hover {
+  color: var(--accent-hover);
+  text-decoration-thickness: 2px;
+}
 .button:disabled,
 .button[aria-disabled="true"] {
   opacity: 0.5;
@@ -401,16 +427,23 @@ input[type="checkbox"] {
 /* ----- Deal page -------------------------------------------------------------------- */
 
 .deal-head {
+  display: grid;
+  gap: var(--s2);
+}
+.deal-title {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--s4);
+  align-items: center;
+  gap: var(--s2) var(--s3);
+}
+.amount-block {
+  padding-top: var(--s2);
 }
 .amount-locked {
-  font-size: var(--text-3xl);
+  font-size: clamp(2.25rem, 1.6rem + 2vw, 3rem);
   font-weight: 700;
   line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 .status-tag {
   display: inline-block;
@@ -463,11 +496,42 @@ input[type="checkbox"] {
 .address-row {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s2);
+  column-gap: var(--s4);
   align-items: center;
+}
+.address-row .address {
+  flex-basis: 100%;
+}
+.address-row .link-button,
+.address-row a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 .address {
   font-size: var(--text-sm);
+}
+
+.parties {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s4) var(--s5);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+.parties > div,
+.parties dd {
+  display: grid;
+  gap: var(--s1);
+  align-content: start;
+}
+.parties dt {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.parties dd {
+  margin: 0;
 }
 
 .stage-list {
@@ -486,10 +550,17 @@ input[type="checkbox"] {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--s3) var(--s5);
 }
+.stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+}
 .stage .stage-amount {
   font-size: var(--text-xl);
   font-weight: 650;
   text-align: right;
+  align-self: center;
 }
 .stage .stage-body {
   grid-column: 1 / -1;
@@ -519,6 +590,9 @@ input[type="checkbox"] {
   margin: 0;
 }
 .flag {
+  display: block;
+  width: fit-content;
+  margin-top: var(--s1);
   color: var(--warn-ink);
   background: var(--warn-bg);
   padding: 0 var(--s2);
@@ -547,15 +621,98 @@ input[type="checkbox"] {
 
 .hero {
   display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: var(--s7);
+  align-items: center;
+  padding-block: var(--s4) var(--s5);
+}
+.hero-text {
+  display: grid;
   gap: var(--s5);
-  padding-block: var(--s6) var(--s7);
-  max-width: 50rem;
+  align-content: center;
 }
 .hero h1 {
-  font-size: clamp(2.25rem, 4vw, 3.25rem);
+  font-size: clamp(2.25rem, 1.2rem + 3vw, 3.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
 }
-.hero p {
+.lead {
   font-size: var(--text-lg);
+}
+
+/* The route: one hub, three exits joined by solid lines, and a dashed path to the address that cannot exist. */
+.route {
+  display: grid;
+  gap: var(--s4);
+}
+.route-title {
+  font-size: var(--text-lg);
+}
+.route-map {
+  display: grid;
+  gap: var(--s3);
+}
+.route-hub {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--r2);
+  color: var(--accent);
+}
+.route-hub > div {
+  display: grid;
+}
+.route-hub strong {
+  color: var(--ink);
+}
+.route-exits {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 48px;
+  display: grid;
+  gap: var(--s3);
+}
+.route-exits li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: var(--s3) var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r2);
+}
+.route-exits li::before,
+.route-exits li::after {
+  content: "";
+  position: absolute;
+  left: -22px;
+  border: 0 solid var(--accent);
+}
+.route-exits li::before {
+  top: 50%;
+  width: 22px;
+  border-top-width: 2px;
+}
+.route-exits li::after {
+  top: calc(-1 * var(--s3) - 1px);
+  bottom: -1px;
+  border-left-width: 2px;
+}
+.route-exits li:last-child::after {
+  bottom: 50%;
+}
+.route-exits .route-blocked {
+  border-style: dashed;
+  background: transparent;
+  color: var(--muted);
+}
+.route-exits .route-blocked::before,
+.route-exits .route-blocked::after {
+  border-color: var(--line-strong);
+  border-style: dashed;
 }
 
 .steps {
@@ -571,44 +728,33 @@ input[type="checkbox"] {
   gap: var(--s3);
   align-content: start;
   padding-top: var(--s4);
-  border-top: 2px solid var(--accent);
+  border-top: 1px solid var(--line-strong);
 }
 .steps .step-n {
-  font-weight: 700;
+  font-size: var(--text-2xl);
+  font-weight: 650;
+  line-height: 1;
   color: var(--accent);
 }
 
-.route-diagram {
-  width: 100%;
-  height: auto;
-  display: block;
+.closing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s5);
+  padding: var(--s6);
 }
-.route-diagram text {
-  font-family: var(--font);
-  fill: var(--ink);
+
+.plain-fieldset {
+  border: 0;
+  padding: 0;
+  margin-inline: 0;
+  min-inline-size: 0;
 }
-.route-diagram .muted-text {
-  fill: var(--muted);
-}
-.route-list {
-  display: none;
-  margin: 0;
-  padding-left: var(--s5);
-}
-.route-diagram .rd-hub {
-  fill: var(--accent-soft);
-  stroke: var(--accent);
-  stroke-width: 1.5;
-}
-.route-diagram .rd-exit {
-  fill: var(--surface);
-  stroke: var(--line-strong);
-  stroke-width: 1.5;
-}
-.route-diagram .rd-line {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2;
+.plain-fieldset legend {
+  padding: 0;
+  margin-bottom: var(--s4);
 }
 
 .template-list {
@@ -653,24 +799,41 @@ input[type="checkbox"] {
 
 /* ----- Small screens ------------------------------------------------------------------ */
 
+@media (max-width: 960px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s6);
+  }
+}
+
 @media (max-width: 900px) {
   .template-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .exits,
   .steps,
+  .parties,
   .grid-3 {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 640px) {
-  .route-diagram {
-    display: none;
+  .stack-lg > :not(:first-child) {
+    margin-top: var(--s6);
   }
-  .route-list {
-    display: grid;
-    gap: var(--s2);
+  .route-exits {
+    padding-left: 40px;
+  }
+  .route-exits li::before,
+  .route-exits li::after {
+    left: -18px;
+  }
+  .route-exits li::before {
+    width: 18px;
+  }
+  .closing {
+    padding: var(--s5);
   }
   .container {
     padding-inline: var(--s4);
@@ -686,6 +849,9 @@ input[type="checkbox"] {
   .stage-row,
   .rules {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .rules dd + dt {
+    margin-top: var(--s3);
   }
   .stage {
     grid-template-columns: minmax(0, 1fr);

@@ -4,6 +4,7 @@ import { NewDeal } from "./pages/NewDeal";
 import { DealPage } from "./pages/DealPage";
 import { NotFound } from "./pages/NotFound";
 import { WalletButton } from "./components/WalletButton";
+import { LockIcon } from "./components/LockIcon";
 import { CONTRACT_ID, EXPLORER, REPO_URL } from "./config";
 import { shortAddress } from "./lib/format";
 
@@ -16,6 +17,7 @@ export function App() {
       <header className="site-header">
         <div className="container">
           <Link to="/" className="wordmark">
+            <LockIcon size={18} />
             Locked Route
           </Link>
           <nav className="site-nav" aria-label="Main">
