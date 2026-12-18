@@ -19,3 +19,6 @@ web/src/contracts/*/node_modules/
 *.log
 .DS_Store
 proptest-regressions/
+
+# Soroban test snapshots, regenerated on every test run
+test_snapshots/
