@@ -11,12 +11,16 @@
 //! - I4 Route: the payout address changes only through apply_route, after a
 //!   proposal, a matching confirmation and the full wait, with no cancel.
 //! - I5 Timing: every release and stranger refund happened no earlier than
-//!   its rule allows.
+//!   its rule allows, and a client cancellation charged no fee on a stage
+//!   whose delivery deadline had passed.
+//!
+//! A client cancellation must also settle exactly the stages that were still
+//! pending, each at the rate fixed for it, and leave every other stage alone.
 //!
 //! The number of cases comes from PROPTEST_CASES (CI runs several thousand).
 
 use super::*;
-use crate::{DealStatus, StageStatus};
+use crate::{DealStatus, StageStatus, BPS_DENOMINATOR};
 use proptest::prelude::*;
 use soroban_sdk::{
     testutils::{MockAuth, MockAuthInvoke},
@@ -45,8 +49,8 @@ struct Step {
 
 /// Operation codes, weighted so that the common flow steps and time jumps
 /// come up more often than rare actions such as cancelling a route change.
-const OPS: [u8; 24] = [
-    0, 0, 1, 1, 2, 3, 3, 3, 4, 5, 6, 7, 7, 8, 9, 9, 10, 10, 11, 12, 12, 13, 13, 13,
+const OPS: [u8; 25] = [
+    0, 0, 1, 1, 2, 3, 3, 3, 4, 5, 6, 7, 7, 8, 9, 9, 10, 10, 11, 12, 12, 13, 13, 13, 14,
 ];
 
 fn step() -> impl Strategy<Value = Step> {
@@ -85,11 +89,21 @@ fn step() -> impl Strategy<Value = Step> {
 struct Plan {
     amounts: [std::vec::Vec<i128>; 2],
     deliver: [std::vec::Vec<u64>; 2],
+    cancel: [std::vec::Vec<u32>; 2],
     agent_bps: [u32; 2],
 }
 
 fn plan() -> impl Strategy<Value = Plan> {
-    let stages = || prop::collection::vec((1i128..1_000_000_000_000, 200u64..5_000), 1..4);
+    let stages = || {
+        prop::collection::vec(
+            (
+                1i128..1_000_000_000_000,
+                200u64..5_000,
+                0u32..=BPS_DENOMINATOR,
+            ),
+            1..4,
+        )
+    };
     (stages(), stages(), 0u32..=5_000, 0u32..=5_000).prop_map(|(a, b, x, y)| Plan {
         amounts: [
             a.iter().map(|p| p.0).collect(),
@@ -98,6 +112,10 @@ fn plan() -> impl Strategy<Value = Plan> {
         deliver: [
             a.iter().map(|p| p.1).collect(),
             b.iter().map(|p| p.1).collect(),
+        ],
+        cancel: [
+            a.iter().map(|p| p.2).collect(),
+            b.iter().map(|p| p.2).collect(),
         ],
         agent_bps: [x, y],
     })
@@ -133,11 +151,11 @@ impl World {
             s.mint(&client, MINTED);
             let mut t = s.terms(1);
             let mut stages = Vec::new(&s.env);
-            for (a, w) in p.amounts[d].iter().zip(&p.deliver[d]) {
+            for ((a, w), r) in p.amounts[d].iter().zip(&p.deliver[d]).zip(&p.cancel[d]) {
                 stages.push_back(StageTerms {
                     amount: *a,
                     deliver_within: *w,
-                    cancel_refund_bps: CANCEL_BPS,
+                    cancel_refund_bps: *r,
                 });
             }
             t.stages = stages;
@@ -197,7 +215,7 @@ impl World {
         };
         match st.op {
             0 | 5 | 9 => provider,
-            1 | 2 | 10 => client,
+            1 | 2 | 10 | 14 => client,
             6 | 11 => either,
             7 => match deal.stages.get(st.stage).and_then(|x| x.offer_by) {
                 Some(by) if by == client => provider,
@@ -334,6 +352,32 @@ impl World {
                     let (to, at) = self.sides[st.deal].route.take().expect("no proposal");
                     assert!(now >= at.expect("not confirmed"));
                     self.sides[st.deal].payouts_ever.push(to);
+                }
+                ok
+            }
+            14 => {
+                self.sign_as(&who, "cancel_deal", (id,).into_val(env));
+                let ok = !failed(lr.try_cancel_deal(&id));
+                if ok {
+                    assert_eq!(
+                        Some(&who),
+                        before.client.as_ref(),
+                        "only the client cancels"
+                    );
+                    let after = s.deal(id);
+                    for (b, a) in before.stages.iter().zip(after.stages.iter()) {
+                        if b.status != StageStatus::Pending {
+                            assert_eq!(a.status, b.status, "cancel touched a settled stage");
+                            continue;
+                        }
+                        // I5: no fee once the provider has missed the deadline.
+                        if now > before.funded_at.unwrap() + b.deliver_within {
+                            assert_eq!(a.status, StageStatus::Refunded);
+                        } else {
+                            let fee = BPS_DENOMINATOR - b.cancel_refund_bps;
+                            assert_eq!(a.status, StageStatus::Split(fee));
+                        }
+                    }
                 }
                 ok
             }
