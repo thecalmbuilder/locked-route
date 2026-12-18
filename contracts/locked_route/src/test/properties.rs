@@ -137,6 +137,7 @@ impl World {
                 stages.push_back(StageTerms {
                     amount: *a,
                     deliver_within: *w,
+                    cancel_refund_bps: CANCEL_BPS,
                 });
             }
             t.stages = stages;

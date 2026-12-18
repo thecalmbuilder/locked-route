@@ -3,6 +3,7 @@
 extern crate std;
 
 mod authority;
+mod cancel;
 mod properties;
 mod scenarios;
 mod unit;
@@ -21,6 +22,8 @@ pub const ROUTE_DELAY: u64 = 2 * 86_400;
 pub const DELIVER_WITHIN: u64 = 30 * 86_400;
 pub const FUND_WINDOW: u64 = 14 * 86_400;
 pub const AGENT_BPS: u32 = 1_000;
+/// Share of an undelivered stage the client gets back on cancelling: 75%.
+pub const CANCEL_BPS: u32 = 7_500;
 pub const STAGE_AMOUNT: i128 = 10_000_000_000;
 pub const CLIENT_START_BALANCE: i128 = 10_000_000_000_000;
 
@@ -98,6 +101,7 @@ impl Setup {
             list.push_back(StageTerms {
                 amount: STAGE_AMOUNT,
                 deliver_within: DELIVER_WITHIN,
+                cancel_refund_bps: CANCEL_BPS,
             });
         }
         DealTerms {
@@ -146,6 +150,7 @@ impl Setup {
             StageTerms {
                 amount,
                 deliver_within: DELIVER_WITHIN,
+                cancel_refund_bps: CANCEL_BPS,
             },
         ];
         t

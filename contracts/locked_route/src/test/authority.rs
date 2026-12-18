@@ -198,3 +198,13 @@ fn attacker_signature_cannot_stand_in_for_provider() {
     s.env.mock_all_auths();
     assert_eq!(s.deal(id).pending_payout, None);
 }
+
+#[test]
+fn cancel_deal_signer() {
+    let s = Setup::new();
+    let id = s.funded();
+    assert_eq!(
+        signers(&s, || ok(s.lr().try_cancel_deal(&id))),
+        only(&s.client)
+    );
+}

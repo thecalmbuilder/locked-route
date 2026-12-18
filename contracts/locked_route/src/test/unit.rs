@@ -46,10 +46,12 @@ fn create_rejects_bad_amounts() {
         StageTerms {
             amount: i128::MAX,
             deliver_within: DELIVER_WITHIN,
+            cancel_refund_bps: CANCEL_BPS,
         },
         StageTerms {
             amount: 1,
             deliver_within: DELIVER_WITHIN,
+            cancel_refund_bps: CANCEL_BPS,
         },
     ];
     assert_eq!(s.try_create(&t), Err(Error::Overflow));
