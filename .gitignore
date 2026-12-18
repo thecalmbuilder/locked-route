@@ -22,3 +22,8 @@ proptest-regressions/
 
 # Soroban test snapshots, regenerated on every test run
 test_snapshots/
+
+# Design tool scratch output
+.hallmark/
+.impeccable/
+*.tsbuildinfo
