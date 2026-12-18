@@ -6,7 +6,7 @@ Exact steps to build, test and run Locked Route. Testnet only. No secrets or env
 
 | | |
 |---|---|
-| Contract ID (testnet) | `CDPAJFVNVUYBDWG4BS2YUFPE4VJSDZGBKQANA2UM75E3FISWXDCSKEH3` |
+| Contract ID (testnet) | `CBSZMTK2GD6FCYVJDXUN5Y7WX43W3F2A2RKPNRCRDBVQFAXXYHCYHHVM` |
 | Network passphrase | `Test SDF Network ; September 2015` |
 | Token used by the demo | Native XLM, Stellar Asset Contract `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` |
 | Deployment record | `deployments/testnet.json` (the website and the demo read the contract ID from here) |

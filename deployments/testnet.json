@@ -1,10 +1,11 @@
 {
   "network": "testnet",
   "network_passphrase": "Test SDF Network ; September 2015",
-  "contract_id": "CDPAJFVNVUYBDWG4BS2YUFPE4VJSDZGBKQANA2UM75E3FISWXDCSKEH3",
-  "wasm_hash": "d75ce9f2ba4f76a41497c0a3957c050d0c7e3d63e4b04a72dfb00d13ef25dc72",
-  "deploy_tx": "38477b4274dc31ce4e661e626d5367e52d683043b700f6d197d25cf3771cfb03",
+  "contract_id": "CBSZMTK2GD6FCYVJDXUN5Y7WX43W3F2A2RKPNRCRDBVQFAXXYHCYHHVM",
+  "wasm_hash": "8d5a74673fdf4079756d7ecff580b894c265839a9bd569a0199152832183df23",
+  "deploy_tx": "010737a228bda71e27001a036281f97d444837c1be88954c536476dd65f59d5a",
   "native_xlm_token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
-  "deployed_at": "2026-12-18T11:53:57Z",
+  "release_tag": "v1.0.0",
+  "deployed_at": "2026-12-18T21:12:46Z",
   "stellar_cli": "30.0.1"
 }

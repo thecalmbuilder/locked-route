@@ -1,6 +1,6 @@
 # Threat model
 
-What Locked Route protects, who can attack it, and the worst outcome of each attack. Every row was checked against [`contracts/locked_route/src/lib.rs`](../contracts/locked_route/src/lib.rs) as deployed to `CDPAJFVNVUYBDWG4BS2YUFPE4VJSDZGBKQANA2UM75E3FISWXDCSKEH3`. Where a row depends on a test, the test is named.
+What Locked Route protects, who can attack it, and the worst outcome of each attack. Every row was checked against [`contracts/locked_route/src/lib.rs`](../contracts/locked_route/src/lib.rs) as deployed to `CBSZMTK2GD6FCYVJDXUN5Y7WX43W3F2A2RKPNRCRDBVQFAXXYHCYHHVM`. Where a row depends on a test, the test is named.
 
 ## What is protected
 

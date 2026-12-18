@@ -30,8 +30,10 @@ Run from the repository root in Bash, with the Stellar CLI, Docker and the regis
    ```
    A later version uses `update-contract-address` instead of `register-contract`, with the same `lr-publisher` key as owner.
 4. Check the deployed bytes: `scripts/verify-build.sh` must print `MATCH`.
-5. Rerun `scripts/demo.sh` and `scripts/showcase.sh`, set `SHOWCASE_DEAL` in `web/src/config.ts`, and update the contract ID in README.md, AGENTS.md and docs/SUBMISSION.md.
+5. Rerun `scripts/demo.sh`, then `scripts/showcase.sh` (one after the other: both create deals, and a deal created in between makes the other transaction fail), set `SHOWCASE_DEAL` in `web/src/config.ts`, and update the contract ID in README.md, AGENTS.md and docs/SUBMISSION.md.
 
-## Checked so far
+## Releases
 
-On December 18, 2026, a build-only run of the workflow produced the same SHA-256 twice (`ce98d11bb54ae717daee49cfacac25c076bae767ecb7df71695308be872fc547`), and dry runs of `registry publish` and `registry register-contract` succeeded on testnet. Nothing has been published yet.
+| Version | Date | Wasm SHA-256 | Contract | Checks |
+|---|---|---|---|---|
+| [v1.0.0](https://github.com/thecalmbuilder/locked-route/releases/tag/v1.0.0) | 2026-12-18 | `8d5a74673fdf4079756d7ecff580b894c265839a9bd569a0199152832183df23` | `CBSZMTK2GD6FCYVJDXUN5Y7WX43W3F2A2RKPNRCRDBVQFAXXYHCYHHVM` | The tag build produced the same hash twice, and a later rebuild on a fresh runner matched it. `gh attestation verify` on the deployed wasm names `release.yml` at `refs/tags/v1.0.0`, commit `7d1f72a`. The Registry returns the same hash and contract for `unverified/locked-route` 1.0.0. All six demo stories passed (`docs/DEMO-RUN.md`) |

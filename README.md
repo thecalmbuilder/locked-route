@@ -3,8 +3,9 @@
 An escrow for cross-border service deposits on Stellar that assumes someone in the deal will be impersonated: the money can only ever leave to addresses fixed before the client pays.
 
 - Live site (testnet): https://thecalmbuilder.github.io/locked-route/
-- Contract on testnet: [`CDPAJFVNVUYBDWG4BS2YUFPE4VJSDZGBKQANA2UM75E3FISWXDCSKEH3`](https://stellar.expert/explorer/testnet/contract/CDPAJFVNVUYBDWG4BS2YUFPE4VJSDZGBKQANA2UM75E3FISWXDCSKEH3)
-- A demo release, paid by a stranger's call after the waiting time: [`6c5b7040…`](https://stellar.expert/explorer/testnet/tx/6c5b7040e5870bcadbdb1f1526c8727a509787fae2971281b3c8e9ac9e93f186). Every step of the full demo: [docs/DEMO-RUN.md](docs/DEMO-RUN.md)
+- Contract on testnet: [`CBSZMTK2GD6FCYVJDXUN5Y7WX43W3F2A2RKPNRCRDBVQFAXXYHCYHHVM`](https://stellar.expert/explorer/testnet/contract/CBSZMTK2GD6FCYVJDXUN5Y7WX43W3F2A2RKPNRCRDBVQFAXXYHCYHHVM)
+- Code: release [`v1.0.0`](https://github.com/thecalmbuilder/locked-route/releases/tag/v1.0.0), built reproducibly and attested on GitHub, and published to the Stellar Registry as `unverified/locked-route` 1.0.0. See [Check the deployed code](#check-the-deployed-code).
+- A demo release, paid by a stranger's call after the waiting time: [`c887ed41…`](https://stellar.expert/explorer/testnet/tx/c887ed41b49cff117e11515e73bc2f5104395270f5121b5e46a666dafa3e6b2c). Every step of the full demo: [docs/DEMO-RUN.md](docs/DEMO-RUN.md)
 
 ## The problem
 
@@ -115,6 +116,21 @@ Website checks, from `web/`: `npm test` (unit tests), `npm run lint`, `npm run b
 
 To act on a deal in the browser you need a Stellar wallet set to testnet, such as Varial (formerly Freighter). Reading a deal needs no wallet. [AGENTS.md](AGENTS.md) lists every command with its expected output.
 
+### Check the deployed code
+
+The contract on testnet is the build of tag `v1.0.0`. Its wasm hash is `8d5a74673fdf4079756d7ecff580b894c265839a9bd569a0199152832183df23`. Three independent ways to confirm it:
+
+1. **GitHub attestation (SEP-55).** Download the deployed wasm and check the build provenance GitHub signed for it:
+   ```
+   stellar contract fetch --id CBSZMTK2GD6FCYVJDXUN5Y7WX43W3F2A2RKPNRCRDBVQFAXXYHCYHHVM --network testnet --out-file deployed.wasm
+   gh attestation verify deployed.wasm --repo thecalmbuilder/locked-route
+   ```
+   It names the workflow `release.yml` at `refs/tags/v1.0.0`, commit `7d1f72a`.
+2. **Rebuild it yourself (SEP-58).** With Docker on Linux, macOS or WSL, `scripts/verify-build.sh` downloads the deployed wasm, rebuilds the tag in the pinned image `docker.io/stellar/stellar-cli:30.0.1` and prints `MATCH` when the hashes agree. The wasm's own meta records the image digest and build flags (`stellar contract info meta --wasm deployed.wasm`).
+3. **Stellar Registry.** `stellar registry fetch-hash unverified/locked-route --network testnet` returns the same hash, and `stellar registry fetch-contract-id unverified/locked-route --network testnet` returns the contract ID (needs `cargo install --locked stellar-registry-cli`).
+
+How a release is made: [docs/RELEASE.md](docs/RELEASE.md).
+
 ## Honest scope
 
 | Real and working on testnet | Not built, not verified, or not real |
@@ -127,6 +143,7 @@ To act on a deal in the browser you need a Stellar wallet set to testnet, such a
 | | The site keeps no data of its own. Stage names travel in the deal link, not on chain |
 | A public page per deal showing what is held, where it can go and each stage's state | Activity history comes from the public RPC, which keeps about seven days |
 | | No fiat on-ramp or off-ramp, no KYC, no identity checks on the parties |
+| A reproducible release build in a pinned Docker image, a GitHub build attestation (SEP-55), and a Stellar Registry entry | The Registry entry is in the open `unverified/` channel, which needs no approval |
 | | Passkey sign-in (stretch S2) is not built |
 
 ## How it differs from Pacta and Trustless Work
