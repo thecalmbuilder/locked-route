@@ -4,7 +4,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils";
 import { Networks } from "@creit.tech/stellar-wallets-kit/types";
+import { VARIAL_ID } from "@creit.tech/stellar-wallets-kit/modules/varial";
 import { NETWORK_PASSPHRASE } from "../config";
+import { shortAddress } from "./format";
 import type { Signer } from "./chain";
 
 interface WalletState {
@@ -52,11 +54,24 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signer = useCallback<Signer>(
-    (xdr, opts) =>
-      StellarWalletsKit.signTransaction(xdr, {
+    async (xdr, opts) => {
+      // Varial signs only for an account the user has connected to this site, and the user
+      // can switch accounts in the wallet at any time. Asking for the address again shows
+      // Varial's connect prompt when needed and reveals a switch before anything is signed.
+      if (StellarWalletsKit.selectedModule.productId === VARIAL_ID) {
+        const { address: active } = await StellarWalletsKit.fetchAddress();
+        if (address && active !== address) {
+          setAddress(active);
+          throw new Error(
+            `Your wallet is now on a different account (${shortAddress(active)}). The page now uses that account. Check it is the one you want, then try again.`,
+          );
+        }
+      }
+      return StellarWalletsKit.signTransaction(xdr, {
         networkPassphrase: opts?.networkPassphrase ?? NETWORK_PASSPHRASE,
         address: opts?.address ?? address ?? undefined,
-      }),
+      });
+    },
     [address],
   );
 
