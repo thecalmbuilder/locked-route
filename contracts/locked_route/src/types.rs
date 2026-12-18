@@ -7,6 +7,10 @@ pub struct StageTerms {
     pub amount: i128,
     /// Seconds after funding by which the provider must claim delivery.
     pub deliver_within: u64,
+    /// Share of the stage, in basis points (0..=10000), that goes back to the
+    /// client if the client cancels before the stage is delivered. The rest is
+    /// the provider side's cancellation fee.
+    pub cancel_refund_bps: u32,
 }
 
 /// Everything the provider fixes when creating a deal. Nothing here can
@@ -65,6 +69,7 @@ impl StageStatus {
 pub struct Stage {
     pub amount: i128,
     pub deliver_within: u64,
+    pub cancel_refund_bps: u32,
     pub status: StageStatus,
     /// Who made the standing settlement offer, if any.
     pub offer_by: Option<Address>,

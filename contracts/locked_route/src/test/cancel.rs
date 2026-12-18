@@ -54,8 +54,14 @@ fn cancel_leaves_delivered_approved_and_frozen_stages_alone() {
     cancel(&s, id).unwrap();
 
     let deal = s.deal(id);
-    assert!(matches!(deal.stages.get(0).unwrap().status, StageStatus::Delivered(_)));
-    assert!(matches!(deal.stages.get(1).unwrap().status, StageStatus::Approved(_)));
+    assert!(matches!(
+        deal.stages.get(0).unwrap().status,
+        StageStatus::Delivered(_)
+    ));
+    assert!(matches!(
+        deal.stages.get(1).unwrap().status,
+        StageStatus::Approved(_)
+    ));
     assert_eq!(deal.stages.get(2).unwrap().status, StageStatus::Disputed);
     assert_eq!(
         deal.stages.get(3).unwrap().status,
@@ -112,7 +118,7 @@ fn create_rejects_a_rate_above_one_hundred_percent() {
     let mut t = s.terms(2);
     let mut st = t.stages.get(1).unwrap();
     st.cancel_refund_bps = BPS_DENOMINATOR + 1;
-    t.stages.set(1, st);
+    t.stages.set(1, st.clone());
     assert_eq!(s.try_create(&t), Err(Error::InvalidTerms));
 
     st.cancel_refund_bps = BPS_DENOMINATOR;

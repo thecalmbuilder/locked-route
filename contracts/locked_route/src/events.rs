@@ -27,6 +27,15 @@ pub struct DealFunded {
     pub total: i128,
 }
 
+/// The client ended the deal early. Each stage it settled has its own
+/// `Split` or `Refunded` event.
+#[contractevent]
+pub struct ClientCancelled {
+    #[topic]
+    pub deal_id: u64,
+    pub stages: u32,
+}
+
 #[contractevent]
 pub struct DealClosed {
     #[topic]

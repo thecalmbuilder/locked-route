@@ -54,6 +54,7 @@ impl LockedRoute {
             stages.push_back(Stage {
                 amount: st.amount,
                 deliver_within: st.deliver_within,
+                cancel_refund_bps: st.cancel_refund_bps,
                 status: StageStatus::Pending,
                 offer_by: None,
                 offer_bps: 0,
@@ -298,6 +299,49 @@ impl LockedRoute {
         refund(&env, deal, stage, st)
     }
 
+    /// The client ends the deal early. Every stage the provider has not yet
+    /// delivered is settled at once: the client gets back the share fixed for
+    /// it at creation and the provider side keeps the rest as a cancellation
+    /// fee. A stage whose delivery deadline has passed goes back to the client
+    /// in full, as `claim_refund` would. Delivered, approved and frozen stages
+    /// are not touched and follow their own rules.
+    pub fn cancel_deal(env: Env, id: u64) -> Result<(), Error> {
+        let deal = load_funded(&env, id)?;
+        client_of(&deal)?.require_auth();
+        if !deal
+            .stages
+            .iter()
+            .any(|st| st.status == StageStatus::Pending)
+        {
+            return Err(Error::WrongStatus);
+        }
+
+        let now = env.ledger().timestamp();
+        let mut settled: u32 = 0;
+        for stage in 0..deal.stages.len() {
+            // Each settlement saves the deal, so read it fresh every time.
+            let deal = load(&env, id)?;
+            let st = get_stage(&deal, stage)?;
+            if st.status != StageStatus::Pending {
+                continue;
+            }
+            if now > deadline(&deal, &st)? {
+                refund(&env, deal, stage, st)?;
+            } else {
+                let fee_bps = BPS_DENOMINATOR - st.cancel_refund_bps;
+                split(&env, deal, stage, st, fee_bps)?;
+            }
+            settled += 1;
+        }
+
+        events::ClientCancelled {
+            deal_id: id,
+            stages: settled,
+        }
+        .publish(&env);
+        Ok(())
+    }
+
     // ----- Settlement and disputes -------------------------------------------------
 
     /// The client or the provider proposes how to split a stage. The other
@@ -501,7 +545,10 @@ fn validate_terms(env: &Env, provider: &Address, terms: &DealTerms) -> Result<i1
     }
     let mut total: i128 = 0;
     for st in terms.stages.iter() {
-        if st.amount <= 0 || !is_duration(st.deliver_within) {
+        if st.amount <= 0
+            || !is_duration(st.deliver_within)
+            || st.cancel_refund_bps > BPS_DENOMINATOR
+        {
             return Err(Error::InvalidTerms);
         }
         total = total.checked_add(st.amount).ok_or(Error::Overflow)?;
