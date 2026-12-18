@@ -573,3 +573,11 @@ Changes to this spec made during the build. Newest last.
 | Dec 18 | `scripts/demo.sh` starts the deals for stories 3 and 4 before story 1, and retries a call that fails with TooEarly | Lets the waiting periods overlap, which keeps the run under five minutes (233 s with a cold contract build). The retry covers the ledger clock trailing the local clock |
 | Dec 18 | Story 2 also shows a tampered website asking the client to fund with the attacker's payout address | Demonstrates why `fund` takes `expected_payout` |
 | Dec 18 | Demo keys live in `scripts/.demo/` through `--config-dir` | Keeps generated keys out of the repo and out of the user's global Stellar config |
+| Dec 18 | Website: Vite 8, React 19, TypeScript 5.9 (typescript-eslint does not support 7 yet), Stellar SDK 17.4.0, Stellar Wallets Kit 2.8.0 (3.0 is still beta) | Stable, mutually compatible versions |
+| Dec 18 | TypeScript client generated with the JS SDK's `stellar-js generate` (`scripts/bindings.sh`) | The CLI's `contract bindings typescript` now prints a deprecation notice pointing to the SDK generator |
+| Dec 18 | Deal pages use hash routes (`#/deal/12`) | GitHub Pages serves no fallback page for deep links |
+| Dec 18 | Stage names travel in the deal link (`?t=migration`), not on chain | The contract stays small; names carry no money and cannot redirect anything |
+| Dec 18 | The activity log pages through about seven days of events and says so when older history is out of reach | Public testnet RPC keeps a limited window and scans about 10,000 ledgers per request |
+| Dec 18 | Design: the owner's style rules lead; Hallmark's Floor, Impeccable's craft floor and no-ai-design-slop apply. No theme dealing, effects or stock photographs | The spec asks for calm and plain. A dealt theme or effects would contradict it |
+| Dec 18 | Showcase deal 12 (`scripts/showcase.sh`), investment migration template, linked from the home page | A live deal with real countdowns for judges to open without a wallet |
+
