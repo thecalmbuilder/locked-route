@@ -1,45 +1,154 @@
 # Locked Route
 
-An escrow for cross-border service deposits on Stellar, built so that the money can only ever leave to addresses fixed before the client pays.
+An escrow for cross-border service deposits on Stellar that assumes someone in the deal will be impersonated: the money can only ever leave to addresses fixed before the client pays.
 
-- Testnet contract: [`CDPAJFVNVUYBDWG4BS2YUFPE4VJSDZGBKQANA2UM75E3FISWXDCSKEH3`](https://stellar.expert/explorer/testnet/contract/CDPAJFVNVUYBDWG4BS2YUFPE4VJSDZGBKQANA2UM75E3FISWXDCSKEH3)
-- Evidence from a full demo run: [docs/DEMO-RUN.md](docs/DEMO-RUN.md)
+- Live site (testnet): https://thecalmbuilder.github.io/locked-route/
+- Contract on testnet: [`CDPAJFVNVUYBDWG4BS2YUFPE4VJSDZGBKQANA2UM75E3FISWXDCSKEH3`](https://stellar.expert/explorer/testnet/contract/CDPAJFVNVUYBDWG4BS2YUFPE4VJSDZGBKQANA2UM75E3FISWXDCSKEH3)
+- A demo release, paid by a stranger's call after the waiting time: [`6c5b7040…`](https://stellar.expert/explorer/testnet/tx/6c5b7040e5870bcadbdb1f1526c8727a509787fae2971281b3c8e9ac9e93f186). Every step of the full demo: [docs/DEMO-RUN.md](docs/DEMO-RUN.md)
 
-Status: in development for Stellar Hacks: Full Orbit. The contract, its tests, the testnet deployment, the demo script and the website are done. The website is not hosted yet, and the full documentation is not written yet. This README will list exactly what is done and what is not before submission.
+## The problem
 
-## Run it
+- The costliest payment scam is the redirected payment: a convincing message says "our payment details have changed." The FBI's [2025 Internet Crime Report](https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf) counts $3.05 billion in losses to business email compromise.
+- AI is making impersonation more convincing. The same report counts over $30 million in business email compromise losses that involved AI, and notes that many victims do not realize the extent AI may be involved.
+- AI also makes contract bugs cheaper to find. In [Anthropic's research](https://www.anthropic.com/research/smart-contracts), AI agents produced working exploits for 207 of 405 real, previously hacked smart contracts.
+- So a contract that holds deposits should make a redirect impossible, not just detectable, and keep the worst case small even if a bug is found.
+- Locked Route is built for staged services paid up front between strangers. The lead example is investment migration advisory: large deposits, stages that run for months, government decisions in the middle, and referring agents paid a commission.
+
+## How it works
+
+```mermaid
+flowchart LR
+  C[Client] -- pays the deposit,<br/>naming the payout address and total --> K[(Locked Route contract<br/>no admin key, no upgrade, no fee)]
+  K -- refunds --> C
+  K -- provider payments --> P[Payout address]
+  K -- fixed share of each payment --> A[Agent]
+```
+
+1. **The provider sets the terms.** Payout address, client (or open), optional agent and share (up to 50%), optional resolver, up to 12 stages with amounts and delivery deadlines, and the waiting periods. The terms cannot change after creation, except the payout address through the route change below.
+2. **The client pays.** The funding call names the payout address and the total the client expects. If either differs from the deal, the contract rejects it.
+3. **Each stage settles by rule.**
+
+```mermaid
+stateDiagram-v2
+  [*] --> Pending
+  Pending --> Delivered: provider marks delivered
+  Pending --> Approved: client approves early
+  Delivered --> Approved: client approves
+  Delivered --> Frozen: client freezes
+  Approved --> Frozen: client freezes during the release delay
+  Approved --> Paid: anyone, after the release delay
+  Delivered --> Paid: anyone, after the silence window
+  Pending --> Refunded: anyone, after the delivery deadline
+  Frozen --> Split: resolver, or a split both sides accept
+  Frozen --> Refunded: provider refunds
+  Paid --> [*]
+  Refunded --> [*]
+  Split --> [*]
+```
+
+A split can also settle any stage that is not final, when one side offers it and the other accepts the same numbers. The provider can refund any stage that is not final.
+
+**Route change.** The provider proposes a new payout address, the client confirms by naming the same address, then a waiting period fixed in the deal must pass. Either side can cancel until it is applied. After that, anyone can apply it.
+
+## If someone is impersonated
+
+Each row was checked against the contract code. The full analysis is in [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
+
+| If this happens | The worst outcome |
+|---|---|
+| A fake email, call or deepfake says the payment details changed | Nothing. The payout address cannot be changed off-chain |
+| The provider's key is stolen | The thief can claim delivery (the client can freeze it), refund the client, or propose a new payout address, which needs the client's confirmation of that exact address and the waiting period. The thief cannot send money anywhere else |
+| The client's key is stolen | The thief can approve a release to the real payout address or freeze a stage. The thief cannot pull the deposit out early or pay anyone else. Refunds still go to the client's account, which the thief now controls |
+| The payout account's own key is stolen | Payments that reach the payout address can be spent by the thief. The contract cannot protect an exit's own wallet |
+| The resolver is compromised or impersonated | A frozen stage can be split unfairly between the two real sides. Nothing goes to a third party |
+| The website is tampered with | The client's funding call names the payout address and total. If they do not match the deal, the contract rejects the payment. The deal can be checked on any block explorer |
+| A bug is found in the contract | Not ruled out. The contract is tested, not audited. It is small, has no admin key and no upgrade path, and the exits rule is tested with randomized call sequences |
+
+## What the tests prove
+
+[`test/properties.rs`](contracts/locked_route/src/test/properties.rs) runs random sequences of up to 79 calls from random actors over two funded deals, including two attacker accounts that hold no role, with random time jumps. Each call carries only the acting account's signature. It checks the invariants after every step. CI runs 3,000 cases.
+
+| # | Invariant | Test |
+|---|---|---|
+| I1 | **Exits.** Every transfer out of the contract goes to that deal's client, current payout or agent address. No other address ever receives funds | [properties.rs, I1 check](contracts/locked_route/src/test/properties.rs#L396) |
+| I2 | **Conservation.** For each deal: paid out + refunded + still held = funded. Each stage is paid out once | [properties.rs, I2 check](contracts/locked_route/src/test/properties.rs#L376) |
+| I3 | **Solvency.** The contract's balance is never less than the sum still held across all deals. The test asserts exact equality | [properties.rs, I3 check](contracts/locked_route/src/test/properties.rs#L393) |
+| I4 | **Route.** The payout address changes only after a provider proposal, a client confirmation naming the same address and the full waiting period, with no cancellation in between | [properties.rs, I4 model](contracts/locked_route/src/test/properties.rs#L332) |
+| I5 | **Timing.** Without a split or a resolver decision, the provider is never paid before the release delay or silence window has passed, and a stranger never refunds before the delivery deadline | [properties.rs, I5 checks](contracts/locked_route/src/test/properties.rs#L243) and the boundary tests in [unit.rs](contracts/locked_route/src/test/unit.rs) |
+| I6 | **Authority.** Each function succeeds only for its role | [authority.rs](contracts/locked_route/src/test/authority.rs) calls every signed function with every wrong signer |
+
+A mutation check confirmed the property test fails when the contract is broken: sending the agent's share to the provider failed the conservation check. [`scenarios.rs`](contracts/locked_route/src/test/scenarios.rs) mirrors the five demo stories, and [`unit.rs`](contracts/locked_route/src/test/unit.rs) covers every function's success case, failure cases and both sides of each time boundary.
+
+## How to run
 
 Prerequisites:
 
-- Rust 1.96.0 (installed automatically from `rust-toolchain.toml`)
-- [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.0.1
-- Bash (on Windows, Git Bash)
+| Tool | Version | Needed for |
+|---|---|---|
+| Rust | 1.96.0, installed automatically from `rust-toolchain.toml` by rustup | Contract and tests |
+| [Stellar CLI](https://developers.stellar.org/docs/tools/cli) | 30.0.1 | Demo and deploy |
+| Bash | Any; on Windows use Git Bash | Demo and deploy scripts |
+| Node.js | 22.12 or later | Website |
 
-Tests:
+No environment variables or secrets are needed. The scripts create their own testnet accounts and fund them with Friendbot.
 
 ```
+# Contract tests: 49 tests, about three minutes in debug mode
+# (cargo test --release runs them in about a minute after its own build)
 cargo test
-```
 
-Demo on testnet (about four minutes; creates new testnet accounts each run and writes `docs/DEMO-RUN.md`):
-
-```
+# The five stories on testnet, about four minutes. Writes docs/DEMO-RUN.md
 scripts/demo.sh
-```
 
-Add `--fresh` to deploy a new copy of the contract for that run instead of using the one in `deployments/testnet.json`.
-
-Website (Node 22.12 or later; it reads the contract ID from `deployments/testnet.json`):
-
-```
+# Website at http://localhost:5173, using the contract in deployments/testnet.json
 cd web
-npm install
+npm ci
 npm run dev
 ```
 
-Then open http://localhost:5173. To act on a deal you need a Stellar wallet set to testnet, such as Freighter (Varial). Reading a deal needs no wallet.
+`scripts/demo.sh --fresh` deploys a new copy of the contract for that run only. `scripts/deploy.sh` builds and deploys a new copy and rewrites `deployments/testnet.json`.
 
-Website checks: `npm test` (unit tests), `npm run test:testnet` (creates, funds and releases a real deal on testnet through the site's own code, about a minute).
+Website checks, from `web/`: `npm test` (unit tests), `npm run lint`, `npm run build`, and `npm run test:testnet`, which creates, funds and releases a real deal on testnet through the site's own code in about a minute.
+
+To act on a deal in the browser you need a Stellar wallet set to testnet, such as Varial (formerly Freighter). Reading a deal needs no wallet. [AGENTS.md](AGENTS.md) lists every command with its expected output.
+
+## Honest scope
+
+| Real and working on testnet | Not built, not verified, or not real |
+|---|---|
+| The contract, deployed to testnet with no admin key | No audit. The contract is tested, not reviewed by a third party |
+| Fixed exits, route change, delayed release with a veto, silence rules, agent split, resolver split | Not deployed to mainnet. No real money has ever been held |
+| Unit, authority, scenario and property tests; CI runs 3,000 property cases | No fuzz target with Stellar's fuzzing guide |
+| `scripts/demo.sh` runs five stories, including blocked attacks, and records every transaction | The demo uses native testnet XLM. Other tokens work through the same interface but were not tested on testnet |
+| The website. Tested in a browser with Varial on testnet: create a deal, pay, deliver, approve, release, freeze and a resolver split | The website's payout-change screens were not tested in a browser. The route change itself is covered by contract tests and demo story 2 |
+| | The site keeps no data of its own. Stage names travel in the deal link, not on chain |
+| A public page per deal showing what is held, where it can go and each stage's state | Activity history comes from the public RPC, which keeps about seven days |
+| | No fiat on-ramp or off-ramp, no KYC, no identity checks on the parties |
+| | Rejection refunds (stretch S1), passkey sign-in (S2) and a published build (S3) are not built |
+
+## How it differs from Pacta and Trustless Work
+
+Checked December 18, 2026, against the [Pacta README](https://github.com/codekaya/pacta) and the [Trustless Work docs](https://docs.trustlesswork.com/trustless-work/api-rest/introduction).
+
+| | Locked Route | Pacta | Trustless Work |
+|---|---|---|---|
+| What it is | One contract for staged service deposits | Health-tourism deposits: a Trustless Work escrow plus an on-chain refund policy | General escrow infrastructure with an API, roles, milestones, approvals and dispute resolution |
+| Who holds the funds | The Locked Route contract | A Trustless Work escrow | Its escrow contracts |
+| Who signs payouts | Nobody special. Time rules let anyone trigger a release or refund once due | A Pacta key releases and resolves. Its README says this makes a deviation "provable, not impossible" | The roles the platform configures, including a dispute resolver |
+| Time triggers | Release after silence, refund after a missed deadline, open to anyone | Refund tiers by date, computed by the policy contract and paid by Pacta | None, according to Pacta's README |
+| Fee | None | Trustless Work's fee applies | 0.3% protocol fee on mainnet |
+| Beyond the escrow | Nothing | USDC to Turkish lira through a SEP-6 anchor, clinic check-in, refund tiers | Hosted API, dashboard, many platforms |
+
+Pacta and Trustless Work cover things Locked Route does not, such as fiat payouts through an anchor and a hosted API. Locked Route's narrower aim is that no key, including the operator's, can send a deposit anywhere the deal did not name.
+
+## Limitations and next steps
+
+- **Audit.** An independent review comes before any mainnet use.
+- **Exit wallets.** The contract pays the right addresses but cannot protect their wallets. Passkey smart accounts (stretch S2) would make the client and provider keys harder to steal.
+- **Rejection refunds.** A refund schedule fixed at creation for when a government rejects an application (stretch S1).
+- **Stablecoins.** Run the demo with testnet USDC, the asset real deposits would use.
+- **Notifications.** The parties learn about a proposed route change only by visiting the deal page. An email or chat alert would shorten the time to cancel a malicious proposal.
+- **History.** A small indexer would keep activity older than the RPC's seven days.
 
 ## License
 

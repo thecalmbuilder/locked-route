@@ -580,4 +580,8 @@ Changes to this spec made during the build. Newest last.
 | Dec 18 | The activity log pages through about seven days of events and says so when older history is out of reach | Public testnet RPC keeps a limited window and scans about 10,000 ledgers per request |
 | Dec 18 | Design: the owner's style rules lead; Hallmark's Floor, Impeccable's craft floor and no-ai-design-slop apply. No theme dealing, effects or stock photographs | The spec asks for calm and plain. A dealt theme or effects would contradict it |
 | Dec 18 | Showcase deal 12 (`scripts/showcase.sh`), investment migration template, linked from the home page | A live deal with real countdowns for judges to open without a wallet |
+| Dec 18 | README cites 207 of 405 contracts exploited, not 63% | Anthropic's post (anthropic.com/research/smart-contracts) reports exploits for 207 of 405 SCONE-bench problems across 10 models, best of 8, which is 51%. No 63% figure was found |
+| Dec 18 | README states the FBI's AI caveat as written: many victims do not realize the extent AI may be involved | The 2025 IC3 report says this about investment scams; it does not call the $30 million BEC figure a floor |
+| Dec 18 | Threat table: the client-key row now says refunds go to the client's account, which a thief would control; a new row covers a stolen payout-account key | Checked against `lib.rs`: refunds always pay `deal.client`, and the contract cannot protect an exit's own wallet |
+| Dec 18 | The wallet signer asks Varial for access before each signature and stops if the active account changed | Varial signs only for accounts connected to the site; found in the owner's browser test |
 

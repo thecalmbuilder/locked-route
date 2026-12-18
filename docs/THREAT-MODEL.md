@@ -1,0 +1,63 @@
+# Threat model
+
+What Locked Route protects, who can attack it, and the worst outcome of each attack. Every row was checked against [`contracts/locked_route/src/lib.rs`](../contracts/locked_route/src/lib.rs) as deployed to `CDPAJFVNVUYBDWG4BS2YUFPE4VJSDZGBKQANA2UM75E3FISWXDCSKEH3`. Where a row depends on a test, the test is named.
+
+## What is protected
+
+The deposit a client pays into a deal. The contract may send it only to three addresses fixed in the deal:
+
+| Exit | Receives |
+|---|---|
+| Client | Refunds |
+| Payout address | Provider payments (the provider's share of each released stage) |
+| Agent | A fixed share of each provider payment, at a rate fixed at creation |
+
+No function pays any other address. The only exit that can change is the payout address, and only through the route change below.
+
+## Roles and what each can do
+
+| Role | Can do | Cannot do |
+|---|---|---|
+| Provider | Create a deal, withdraw it before payment, mark a stage delivered, refund a stage to the client, propose a new payout address, offer or accept a split, cancel a pending route change | Release a stage early, confirm its own route change, pay any address outside the deal |
+| Client | Pay the deposit (naming the payout address and total it expects), approve a stage, freeze a delivered or approved stage, offer or accept a split, confirm or cancel a route change | Take back a stage the provider delivered on time, unless the provider refunds it or a split gives it back |
+| Resolver (optional) | Split a frozen stage between the client and the provider side | Touch a stage that is not frozen, receive money |
+| Anyone | Release a stage once its waiting time is over, refund a stage once its delivery deadline has passed, apply a confirmed route change once its waiting period is over | Any of these before the time rule allows |
+| Agent, payout address | Nothing. They only receive | |
+
+The role checks are covered by [`test/authority.rs`](../contracts/locked_route/src/test/authority.rs), which calls every signed function with every wrong signer.
+
+## Route change
+
+1. The provider proposes a new payout address (`propose_route`). It may not be the current payout, the client, the resolver or the contract itself.
+2. The client confirms by naming the same address (`confirm_route`). A different address fails with `RouteMismatch`.
+3. The waiting period fixed in the deal starts. Either party can cancel at any time before the change is applied (`cancel_route`).
+4. After the waiting period, anyone can apply it (`apply_route`).
+
+## Threats
+
+| If this happens | The worst outcome | Where the code enforces it |
+|---|---|---|
+| A fake email, call or deepfake says the payment details changed | Nothing. The payout address cannot be changed off-chain | The payout changes only in `apply_route` |
+| The provider's key is stolen | The thief can claim delivery (the client can freeze it), refund the client, or propose a new payout address. The proposal needs the client's confirmation of that exact address and then the waiting period, during which either side can cancel. The thief cannot send money to any other address | `propose_route`, `confirm_route`, `apply_route`; demo story 2 |
+| The client's key is stolen | The thief can approve a release to the real payout address, freeze a stage, or accept a split between the real exits. The thief cannot pull the deposit out early or pay any other address. Refunds still go to the client's account, which the thief now controls, so any refund that happens can be spent by the thief | `approve`, `freeze`, `accept_settlement`; refunds always pay `deal.client` |
+| The payout account's own key is stolen | Payments released to the payout address can be spent by the thief. The contract pays the right address but cannot protect that account's wallet. A route change to a safe address takes the full waiting period | Outside the contract |
+| The resolver is compromised or impersonated | A frozen stage can be split unfairly between the two real sides, anywhere from all to the client to all to the provider side. Nothing goes to a third party. Stages that are not frozen cannot be touched | `resolve` accepts only `Disputed` stages and pays through `split` |
+| A stranger calls the open functions | Nothing early. Release, stranger refund and route application all check their time rule first, and every payment goes to the deal's own exits | `release`, `claim_refund`, `apply_route`; property test check I5 |
+| The website is tampered with | The client's funding call names the payout address and total the client expects. If they do not match the deal, the contract rejects the payment. The deal can be checked on any block explorer. A tampered page could show the provider a wrong payout at creation, but the provider's wallet shows the terms being signed | `fund` checks `expected_payout` and `expected_total`; demo story 2 |
+| A bug is found in the contract | Not ruled out. The contract is tested, not audited. It is small, has no admin key and no upgrade path, and the exits rule is tested with randomized call sequences | [`test/properties.rs`](../contracts/locked_route/src/test/properties.rs) |
+
+## Design choices that limit the worst case
+
+- **No admin, no upgrade, no fee.** No key exists that can move funds, pause the contract or change its code.
+- **State before transfers.** Every function saves the new state before it moves tokens, and skips a transfer of zero.
+- **Balance check at funding.** `fund` measures the contract's balance before and after the transfer and fails if the full amount did not arrive.
+- **Overflow-safe math.** Shares are computed as `(a / 10000) * b + (a % 10000) * b / 10000`, which cannot overflow, so no stage can become unpayable.
+- **Bounded waits.** Every waiting period and delivery window is between 1 second and 1 year. A zero window would remove the client's veto.
+- **Distinct roles.** The client cannot be the provider, the payout address or the agent, and the resolver cannot hold any other role. No exit is the contract itself. So refunds and provider payments never land in the same account, and the resolver can never pay itself.
+
+## Out of scope
+
+- **Wallet and device security.** A stolen key acts as its owner within that role's limits above.
+- **Token risk.** The deployed demo uses native testnet XLM. A deal in another token carries that token's own risks, such as an issuer freezing it.
+- **Network availability.** If Stellar testnet or its public RPC is down, nobody can act until it returns. Deadlines keep running.
+- **Audit.** No third party has reviewed the code.
