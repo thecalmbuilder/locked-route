@@ -24,7 +24,7 @@ jobs:
         run: |
           first=$(scripts/build-release.sh | tail -n 1)
           cp target/wasm32v1-none/release/locked_route.wasm "$RUNNER_TEMP/first.wasm"
-          sudo rm -rf target
+          rm -rf target
           second=$(scripts/build-release.sh | tail -n 1)
           echo "First build:  $first"
           echo "Second build: $second"

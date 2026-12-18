@@ -22,7 +22,12 @@ command -v docker >/dev/null || { echo "Docker not found. It is needed to rebuil
 # switch toolchains inside the container and the image pin would mean nothing.
 TOOLCHAIN=$(docker run --rm --entrypoint rustup "$IMAGE" default | cut -d' ' -f1)
 
-docker run --rm -v "$SRC:/source" -e RUSTUP_TOOLCHAIN="$TOOLCHAIN" "$IMAGE" \
+# Run as the calling user so the build can write into the mounted source, with
+# Cargo's cache and HOME at fixed paths inside the container, so every machine
+# compiles from the same paths.
+docker run --rm -v "$SRC:/source" \
+  --user "$(id -u):$(id -g)" -e HOME=/tmp -e CARGO_HOME=/tmp/cargo \
+  -e RUSTUP_TOOLCHAIN="$TOOLCHAIN" "$IMAGE" \
   contract build \
   --manifest-path="$MANIFEST" \
   --locked \
