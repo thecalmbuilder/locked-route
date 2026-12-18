@@ -151,7 +151,7 @@ export function DealPage() {
             <span className="role">Payout address: provider payments</span>
             <Address value={deal.payout} label="Payout address" />
             <span className="lock-line">
-              <LockIcon /> Changes need both sides and a {duration(deal.route_change_delay)} wait
+              <LockIcon /> Changes need both sides and a wait of {duration(deal.route_change_delay)}
             </span>
           </div>
           <div className="exit">
