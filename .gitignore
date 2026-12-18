@@ -1,0 +1,21 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Stellar CLI local state: identities and their secret keys, network config
+.stellar/
+*.key
+.env
+.env.*
+!.env.example
+
+# Demo run scratch output (the committed record is docs/DEMO-RUN.md)
+scripts/.demo/
+
+# Web
+node_modules/
+web/dist/
+web/src/contracts/*/node_modules/
+*.log
+.DS_Store
+proptest-regressions/
