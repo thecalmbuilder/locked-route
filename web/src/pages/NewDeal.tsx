@@ -5,7 +5,7 @@ import type { DealTerms } from "../contract";
 import { createDeal } from "../lib/chain";
 import { describeError } from "../lib/errors";
 import { parseXlm, xlm } from "../lib/format";
-import { TEMPLATES, type Template } from "../lib/templates";
+import { MAX_STAGE_NAME, TEMPLATES, stageNamesQuery, type Template } from "../lib/templates";
 import { useWallet } from "../lib/wallet";
 import { EXPLORER, TOKEN_ID } from "../config";
 
@@ -23,7 +23,10 @@ interface Span {
   unit: Unit;
 }
 
-function toSpan(seconds: number): Span {
+const EMPTY_SPAN: Span = { value: "", unit: "days" };
+
+function toSpan(seconds: number | null): Span {
+  if (seconds === null) return EMPTY_SPAN;
   const unit = [...UNITS].reverse().find((u) => seconds % u.size === 0) ?? UNITS[0];
   return { value: String(seconds / unit.size), unit: unit.id };
 }
@@ -147,6 +150,10 @@ export function NewDeal() {
     setTouched(false);
   }
 
+  function addStage() {
+    set("stages", [...form.stages, { name: "", amount: "", within: EMPTY_SPAN }]);
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setTouched(true);
@@ -163,7 +170,8 @@ export function NewDeal() {
   }
 
   if (created) {
-    const link = `${location.origin}${location.pathname}#/deal/${created.id}?t=${templateId}`;
+    const path = `/deal/${created.id}${stageNamesQuery(form.stages.map((s) => s.name))}`;
+    const link = `${location.origin}${location.pathname}#${path}`;
     return (
       <div className="stack-lg">
         <section className="stack">
@@ -175,7 +183,7 @@ export function NewDeal() {
               <button type="button" className="button secondary" onClick={() => navigator.clipboard.writeText(link)}>
                 Copy the link
               </button>
-              <Link className="button" to={`/deal/${created.id}?t=${templateId}`}>
+              <Link className="button" to={path}>
                 Open the deal page
               </Link>
               <a href={`${EXPLORER}/tx/${created.txHash}`}>View the transaction</a>
@@ -198,7 +206,7 @@ export function NewDeal() {
 
       <fieldset className="plain-fieldset">
         <legend>
-          <h2>Start from a template</h2>
+          <h2>Start from a template, or a blank deal</h2>
         </legend>
         <div className="template-list">
           {TEMPLATES.map((t) => (
@@ -247,13 +255,15 @@ export function NewDeal() {
 
       <section className="panel stack" aria-labelledby="stages-title">
         <h2 id="stages-title">Stages</h2>
-        <p className="small muted">Stage names appear on the deal link only. The contract stores amounts and deadlines.</p>
+        <p className="small muted">Stage names travel in the deal link. The contract stores the amounts and deadlines.</p>
         {form.stages.map((s, i) => (
           <div className="stage-row" key={i}>
             <Field id={`name-${i}`} label={`Stage ${i + 1} name`}>
               <input
                 id={`name-${i}`}
                 value={s.name}
+                maxLength={MAX_STAGE_NAME}
+                placeholder="For example, Final delivery"
                 onChange={(e) => set("stages", form.stages.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
               />
             </Field>
@@ -289,7 +299,7 @@ export function NewDeal() {
             type="button"
             className="button secondary"
             disabled={form.stages.length >= 12}
-            onClick={() => set("stages", [...form.stages, { name: `Stage ${form.stages.length + 1}`, amount: "100", within: toSpan(30 * 86_400) }])}
+            onClick={addStage}
           >
             Add a stage
           </button>

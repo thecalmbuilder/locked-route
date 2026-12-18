@@ -20,7 +20,7 @@ A Soroban escrow for staged, cross-border service deposits. The money can only l
 |---|---|
 | GitHub repository | https://github.com/thecalmbuilder/locked-route |
 | Live site (testnet) | https://thecalmbuilder.github.io/locked-route/ |
-| Showcase deal, no wallet needed | https://thecalmbuilder.github.io/locked-route/#/deal/12?t=migration |
+| Showcase deal, no wallet needed | https://thecalmbuilder.github.io/locked-route/#/deal/15?s=Design&s=Build&s=Launch+and+handover |
 | Contract on testnet | [`CDPAJFVNVUYBDWG4BS2YUFPE4VJSDZGBKQANA2UM75E3FISWXDCSKEH3`](https://stellar.expert/explorer/testnet/contract/CDPAJFVNVUYBDWG4BS2YUFPE4VJSDZGBKQANA2UM75E3FISWXDCSKEH3) |
 | Full demo record | https://github.com/thecalmbuilder/locked-route/blob/main/docs/DEMO-RUN.md |
 
@@ -86,7 +86,7 @@ The owner chose no video. This script is ready if that changes.
 | Time | Screen | Voice |
 |---|---|---|
 | 0:00 to 0:12 | Home page, the route map | "The costliest payment scam is a message saying our payment details have changed. Locked Route is an escrow where that message changes nothing." |
-| 0:12 to 0:30 | Showcase deal 12, scroll to "Where this money can go" | "This is a live deal on Stellar testnet. The deposit can go to three addresses: the client, the provider's payout address, and the agent. They were fixed before the client paid. No other address can ever receive it." |
+| 0:12 to 0:30 | Showcase deal 15, scroll to "Where this money can go" | "This is a live deal on Stellar testnet. The deposit can go to three addresses: the client, the provider's payout address, and the agent. They were fixed before the client paid. No other address can ever receive it." |
 | 0:30 to 0:55 | Terminal: demo story 2, the blocked attempts | "Here an attacker has stolen the provider's key and proposes their own payout address. They cannot confirm it in the client's name, cannot apply it, and cannot release money early. The client sees the change on the deal page and cancels it." |
 | 0:55 to 1:15 | Demo story 3, then the refund transaction on the explorer | "If the provider misses a deadline, anyone can refund the client. Here a stranger triggers it, and the money goes to the client. A stranger can trigger a refund but never receive it." |
 | 1:15 to 1:30 | README threat table | "No admin key, no upgrade, no fee. The tests check after every random step that money only reaches the deal's own addresses. The code is open source on GitHub." |

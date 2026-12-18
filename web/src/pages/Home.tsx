@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
-import { SHOWCASE_DEAL, SHOWCASE_TEMPLATE } from "../config";
+import { SHOWCASE_DEAL, SHOWCASE_STAGE_NAMES } from "../config";
 import { LockIcon } from "../components/LockIcon";
+import { stageNamesQuery } from "../lib/templates";
 
 export function Home() {
   return (
@@ -13,7 +14,7 @@ export function Home() {
             <Link className="button" to="/new">
               Create a deal
             </Link>
-            <Link className="button secondary" to={`/deal/${SHOWCASE_DEAL}?t=${SHOWCASE_TEMPLATE}`}>
+            <Link className="button secondary" to={`/deal/${SHOWCASE_DEAL}${stageNamesQuery(SHOWCASE_STAGE_NAMES)}`}>
               See a live deal
             </Link>
           </div>

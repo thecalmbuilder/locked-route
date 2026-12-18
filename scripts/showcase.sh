@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Creates the long-running example deal the website's home page links to: an
-# investment migration engagement in four stages, with stage 1 approved and
-# stage 2 delivered. Prints the deal ID to put in web/src/config.ts.
+# Creates the long-running example deal the website's home page links to: a
+# freelance project in three milestones, with milestone 1 approved and
+# milestone 2 delivered. Prints the deal ID to put in web/src/config.ts.
 #
-# Uses the investment migration template's terms (release delay 3 days,
-# silence window 14 days, payout change wait 7 days), so the deal keeps
-# showing live countdowns for weeks. Testnet only.
+# Uses the Freelance project template's terms (release delay 2 days, silence
+# window 7 days, payout change wait 7 days) plus a 10% referring agent, so the
+# deal page shows all three exits and live countdowns. Testnet only.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -31,11 +31,11 @@ call() {
   stellar contract invoke --id "$CID" --source-account "lr-show-$source" "${NET[@]}" -- "$@" 2>/dev/null | tr -d '\r"'
 }
 
-STAGES="{\"amount\":\"$((1000 * XLM))\",\"deliver_within\":$((30 * DAY))},{\"amount\":\"$((2500 * XLM))\",\"deliver_within\":$((90 * DAY))},{\"amount\":\"$((2500 * XLM))\",\"deliver_within\":$((270 * DAY))},{\"amount\":\"$((2000 * XLM))\",\"deliver_within\":$((365 * DAY))}"
-TERMS="{\"payout\":\"$PAYOUT\",\"client\":\"$CLIENT\",\"agent\":\"$AGENT\",\"agent_bps\":1000,\"resolver\":\"$RESOLVER\",\"token\":\"$TOKEN\",\"stages\":[$STAGES],\"release_delay\":$((3 * DAY)),\"silence_window\":$((14 * DAY)),\"route_change_delay\":$((7 * DAY)),\"fund_by\":$(( $(date +%s) + 14 * DAY ))}"
+STAGES="{\"amount\":\"$((800 * XLM))\",\"deliver_within\":$((21 * DAY))},{\"amount\":\"$((1500 * XLM))\",\"deliver_within\":$((60 * DAY))},{\"amount\":\"$((700 * XLM))\",\"deliver_within\":$((90 * DAY))}"
+TERMS="{\"payout\":\"$PAYOUT\",\"client\":\"$CLIENT\",\"agent\":\"$AGENT\",\"agent_bps\":1000,\"resolver\":\"$RESOLVER\",\"token\":\"$TOKEN\",\"stages\":[$STAGES],\"release_delay\":$((2 * DAY)),\"silence_window\":$((7 * DAY)),\"route_change_delay\":$((7 * DAY)),\"fund_by\":$(( $(date +%s) + 7 * DAY ))}"
 
 DEAL=$(call provider create_deal --provider "$PROVIDER" --terms "$TERMS")
-call client fund --id "$DEAL" --client "$CLIENT" --expected_payout "$PAYOUT" --expected_total $((8000 * XLM)) >/dev/null
+call client fund --id "$DEAL" --client "$CLIENT" --expected_payout "$PAYOUT" --expected_total $((3000 * XLM)) >/dev/null
 call provider mark_delivered --id "$DEAL" --stage 0 >/dev/null
 call client approve --id "$DEAL" --stage 0 >/dev/null
 call provider mark_delivered --id "$DEAL" --stage 1 >/dev/null

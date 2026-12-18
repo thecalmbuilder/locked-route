@@ -13,6 +13,6 @@ export const REPO_URL = "https://github.com/thecalmbuilder/locked-route";
 /** Stroops per XLM. Stellar amounts carry seven decimal places. */
 export const STROOPS = 10_000_000n;
 
-/** The deal the home page links to as a live example. */
-export const SHOWCASE_DEAL = 12;
-export const SHOWCASE_TEMPLATE = "migration";
+/** The deal the home page links to as a live example, created by scripts/showcase.sh. */
+export const SHOWCASE_DEAL = 15;
+export const SHOWCASE_STAGE_NAMES = ["Design", "Build", "Launch and handover"];

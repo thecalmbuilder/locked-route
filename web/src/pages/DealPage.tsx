@@ -26,7 +26,6 @@ function useNow(): number {
 export function DealPage() {
   const params = useParams();
   const [search] = useSearchParams();
-  const template = search.get("t");
   const idText = params.id ?? "";
   const valid = /^\d+$/.test(idText);
   const id = valid ? BigInt(idText) : 0n;
@@ -187,6 +186,7 @@ export function DealPage() {
 
       <section className="stack" aria-labelledby="stages-title">
         <h2 id="stages-title">Stages</h2>
+        <p className="small muted">Stage names come from the deal link. Amounts, deadlines and rules come from the contract.</p>
         <ol className="stage-list">
           {deal.stages.map((st, i) => (
             <StageCard
@@ -194,7 +194,7 @@ export function DealPage() {
               deal={deal}
               st={st}
               index={i}
-              name={stageName(template, i, deal.stages.length)}
+              name={stageName(search, i, deal.stages.length)}
               roles={roles}
               connected={!!address}
               now={now}
