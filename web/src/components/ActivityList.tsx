@@ -5,11 +5,13 @@ import { formatDate, percent, shortAddress, xlm } from "../lib/format";
 
 export function ActivityList({ activity, deal }: { activity: { items: Activity[]; complete: boolean } | null; deal: Deal }) {
   if (!activity) return <p className="muted">Loading the deal’s history…</p>;
-  // Newest first, including within one transaction: a cancellation's summary
-  // line comes before the stage settlements it caused.
+  // Newest first, including within one transaction, where "closed" is always
+  // the last thing that happened even though the contract emits it before the
+  // final settlement's own event.
+  const closedLast = (x: { item: Activity }) => (x.item.event.name === "DealClosed" ? 1 : 0);
   const items = activity.items
     .map((item, order) => ({ item, order }))
-    .sort((x, y) => y.item.ledger - x.item.ledger || y.order - x.order)
+    .sort((x, y) => y.item.ledger - x.item.ledger || closedLast(y) - closedLast(x) || y.order - x.order)
     .map((x) => x.item);
   return (
     <div className="stack">

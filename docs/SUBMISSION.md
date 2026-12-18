@@ -43,7 +43,7 @@ Demo transactions:
 
 The costliest payment scam is the redirected payment: a convincing message says "our payment details have changed." The FBI's 2025 Internet Crime Report counts $3.05 billion in losses to business email compromise, and AI is making these messages more convincing. AI also makes contract bugs cheaper to find: in Anthropic's research, AI agents produced working exploits for 207 of 405 real, previously hacked smart contracts.
 
-Clients who pay large deposits up front to providers abroad, such as investment migration advisers or clinics, carry this risk on every payment.
+Clients who pay up front to someone abroad they have never met, such as a freelancer, a host or venue taking a booking deposit, or a seller shipping an order, carry this risk on every payment.
 
 ### What it does
 

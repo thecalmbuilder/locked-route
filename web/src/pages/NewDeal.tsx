@@ -7,6 +7,7 @@ import { describeError } from "../lib/errors";
 import { parseXlm, xlm } from "../lib/format";
 import { MAX_STAGE_NAME, TEMPLATES, stageNamesQuery, type Template } from "../lib/templates";
 import { useWallet } from "../lib/wallet";
+import { CopyButton } from "../components/CopyButton";
 import { EXPLORER, TOKEN_ID } from "../config";
 
 const UNITS = [
@@ -193,11 +194,9 @@ export function NewDeal() {
           <h1>Deal {created.id.toString()} is ready for payment</h1>
           <p>Send this link to the client. They pay from the deal page, and can check every term there first.</p>
           <div className="panel stack">
-            <code className="address">{link}</code>
+            <code className="address selectable">{link}</code>
             <div className="actions">
-              <button type="button" className="button secondary" onClick={() => navigator.clipboard.writeText(link)}>
-                Copy the link
-              </button>
+              <CopyButton text={link} label="Copy the link" className="button secondary" failHint="Could not copy. Click the link above to select it, then copy it." />
               <Link className="button" to={path}>
                 Open the deal page
               </Link>

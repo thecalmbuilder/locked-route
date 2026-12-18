@@ -53,8 +53,8 @@ export function Home() {
         <div className="stack">
           <h2 id="who-title">Built for deposits between strangers</h2>
           <p>
-            Investment migration advisers, clinics that treat patients from abroad, and anyone paid up front for work
-            that takes months, by a client they have never met.
+            Freelancers paid per milestone, hosts and venues that take a booking deposit, and sellers shipping orders
+            abroad: anyone paid up front by a client they have never met.
           </p>
         </div>
         <Link className="button" to="/new">

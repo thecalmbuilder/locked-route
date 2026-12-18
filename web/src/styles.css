@@ -511,6 +511,10 @@ input[type="checkbox"] {
 .address {
   font-size: var(--text-sm);
 }
+/* One click selects the whole link or address, for copying by hand. */
+.selectable {
+  user-select: all;
+}
 
 .parties {
   margin: 0;

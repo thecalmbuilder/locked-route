@@ -13,7 +13,7 @@ An escrow for cross-border service deposits on Stellar that assumes someone in t
 - AI is making impersonation more convincing. The same report counts over $30 million in business email compromise losses that involved AI, and notes that many victims do not realize the extent AI may be involved.
 - AI also makes contract bugs cheaper to find. In [Anthropic's research](https://www.anthropic.com/research/smart-contracts), AI agents produced working exploits for 207 of 405 real, previously hacked smart contracts.
 - So a contract that holds deposits should make a redirect impossible, not just detectable, and keep the worst case small even if a bug is found.
-- Locked Route is built for staged services paid up front between strangers. The lead example is investment migration advisory: large deposits, stages that run for months, government decisions in the middle, and referring agents paid a commission.
+- Locked Route is built for work and purchases paid up front between strangers: freelance projects paid per milestone, bookings secured with a deposit, and orders from sellers abroad. Stages can run for months, and a referring agent can take a fixed share of each payment.
 
 ## How it works
 
