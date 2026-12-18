@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import type { Deal, Stage } from "../contract";
 import { getActivity, getDeal, send, signed, type Activity } from "../lib/chain";
 import { describeError } from "../lib/errors";
 import { dateTime, duration, nowSeconds, percent, until, xlm } from "../lib/format";
-import { held, offerText, rolesOf, stageActions, stageView, type Role, type StageActionId } from "../lib/rules";
+import { cancelPreview, held, offerText, rolesOf, stageActions, stageView, type Role, type StageActionId } from "../lib/rules";
 import { stageName } from "../lib/templates";
 import { useWallet } from "../lib/wallet";
 import { Address } from "../components/Address";
@@ -207,6 +207,10 @@ export function DealPage() {
         </ol>
       </section>
 
+      {status === "Funded" && roles.has("client") && (
+        <CancelPanel deal={deal} now={now} busy={busy} run={run} id={id} nameOf={(i) => stageName(search, i, deal.stages.length)} />
+      )}
+
       <section className="panel stack" aria-labelledby="rules-title">
         <h2 id="rules-title">Rules of this deal</h2>
         <dl className="rules">
@@ -224,6 +228,12 @@ export function DealPage() {
           <dd>
             The provider proposes, the client confirms, then {duration(deal.route_change_delay)} must pass. Either side
             can cancel until then. <ShortFlag seconds={deal.route_change_delay} />
+          </dd>
+          <dt>If the client cancels</dt>
+          <dd>
+            Each stage not yet delivered goes back to the client at the rate shown on it, and the provider side keeps the
+            rest as a cancellation fee. A stage past its delivery deadline goes back in full. Delivered, approved and
+            frozen stages are not affected.
           </dd>
           <dt>Missed delivery</dt>
           <dd>If a stage is not marked delivered by its deadline, anyone can refund it to the client.</dd>
@@ -411,6 +421,64 @@ function RouteChangeBanner(props: {
   );
 }
 
+function CancelPanel(props: {
+  deal: Deal;
+  now: number;
+  busy: string | null;
+  run: Run;
+  id: bigint;
+  nameOf: (index: number) => string;
+}) {
+  const { deal, now, busy, run, id, nameOf } = props;
+  const [confirming, setConfirming] = useState(false);
+  const preview = cancelPreview(deal, now);
+  if (!preview) return null;
+  return (
+    <section className="panel stack" aria-labelledby="cancel-title">
+      <h2 id="cancel-title">Cancel the deal</h2>
+      <p>
+        You can end the deal now. Each stage not yet delivered is settled at once by the cancellation terms below.
+        Delivered, approved and frozen stages are not affected.
+      </p>
+      <dl className="rules">
+        {preview.lines.map((l) => (
+          <Fragment key={l.index}>
+            <dt>{nameOf(l.index)}</dt>
+            <dd>
+              {xlm(l.toClient)} back to you, {xlm(l.toProviderSide)} fee to the provider side
+              {l.overdue && ". The delivery deadline has passed, so there is no fee"}
+            </dd>
+          </Fragment>
+        ))}
+        <dt>Back to you in total</dt>
+        <dd>{xlm(preview.toClient)}</dd>
+      </dl>
+      {confirming ? (
+        <div className="actions">
+          <button
+            type="button"
+            className="button"
+            disabled={!!busy}
+            aria-busy={busy === "cancel_deal"}
+            onClick={() => run("cancel_deal", (c) => c.cancel_deal({ id }))}
+          >
+            {busy === "cancel_deal" ? "Waiting for the wallet…" : `Yes, cancel and get back ${xlm(preview.toClient)}`}
+          </button>
+          <button type="button" className="button secondary" disabled={!!busy} onClick={() => setConfirming(false)}>
+            Keep the deal
+          </button>
+        </div>
+      ) : (
+        <div className="actions">
+          <button type="button" className="button secondary" onClick={() => setConfirming(true)}>
+            Cancel the deal
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function StageCard(props: {
   deal: Deal;
   st: Stage;
@@ -442,6 +510,9 @@ function StageCard(props: {
       <p className="stage-amount">{xlm(st.amount)}</p>
       <div className="stage-body">
         <p>{view.detail}</p>
+        {st.status.tag === "Pending" && (
+          <p className="small muted">If the client cancels before delivery: {percent(st.cancel_refund_bps)} back to the client.</p>
+        )}
         {offer && <p className="muted">{offer}</p>}
         {actions.length > 0 && (
           <div className="actions">

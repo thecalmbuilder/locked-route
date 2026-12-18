@@ -30,7 +30,7 @@ describe("deal flow on testnet through web/src/lib/chain.ts", () => {
       agent_bps: 1_000,
       resolver: resolver.address,
       token: TOKEN_ID,
-      stages: [{ amount: STAGE, deliver_within: 600n }],
+      stages: [{ amount: STAGE, deliver_within: 600n, cancel_refund_bps: 5_000 }],
       release_delay: 20n,
       silence_window: 30n,
       route_change_delay: 30n,

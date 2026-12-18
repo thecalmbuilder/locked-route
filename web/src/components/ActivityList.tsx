@@ -5,7 +5,12 @@ import { formatDate, percent, shortAddress, xlm } from "../lib/format";
 
 export function ActivityList({ activity, deal }: { activity: { items: Activity[]; complete: boolean } | null; deal: Deal }) {
   if (!activity) return <p className="muted">Loading the deal’s history…</p>;
-  const items = [...activity.items].sort((a, b) => b.ledger - a.ledger);
+  // Newest first, including within one transaction: a cancellation's summary
+  // line comes before the stage settlements it caused.
+  const items = activity.items
+    .map((item, order) => ({ item, order }))
+    .sort((x, y) => y.item.ledger - x.item.ledger || y.order - x.order)
+    .map((x) => x.item);
   return (
     <div className="stack">
       {items.length > 0 ? (
@@ -59,6 +64,10 @@ function describe(e: ContractEvent, deal: Deal): string {
       return "The provider withdrew the deal before it was paid.";
     case "DealFunded":
       return `The client paid ${amount("total")} into the contract.`;
+    case "ClientCancelled": {
+      const n = Number(d.stages);
+      return `The client cancelled the deal. ${n} stage${n === 1 ? "" : "s"} not yet delivered ${n === 1 ? "was" : "were"} settled by the cancellation terms.`;
+    }
     case "DealClosed":
       return "Every stage is settled. The deal is closed.";
     case "Delivered":

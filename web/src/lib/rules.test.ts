@@ -1,14 +1,21 @@
 import { describe, expect, it } from "vitest";
 import type { Deal, Stage, StageStatus } from "../contract";
-import { held, rolesOf, stageActions, stageView } from "./rules";
+import { bpsOf, cancelPreview, held, rolesOf, stageActions, stageView } from "./rules";
 
 const CLIENT = "GCLIENT";
 const PROVIDER = "GPROVIDER";
 const RESOLVER = "GRESOLVER";
 const FUNDED_AT = 1_000_000;
 
-function stage(status: StageStatus, offer?: { by: string; bps: number }): Stage {
-  return { amount: 1_000n, deliver_within: 100n, status, offer_by: offer?.by ?? null, offer_bps: offer?.bps ?? 0 };
+function stage(status: StageStatus, offer?: { by: string; bps: number }, cancelRefundBps = 7_500): Stage {
+  return {
+    amount: 1_000n,
+    deliver_within: 100n,
+    cancel_refund_bps: cancelRefundBps,
+    status,
+    offer_by: offer?.by ?? null,
+    offer_bps: offer?.bps ?? 0,
+  };
 }
 
 function deal(stages: Stage[], status: Deal["status"] = { tag: "Funded", values: undefined }): Deal {
@@ -90,5 +97,39 @@ describe("held and stageView", () => {
   it("describes a passed deadline as ready for a refund", () => {
     const d = deal([stage({ tag: "Pending", values: undefined })]);
     expect(stageView(d, d.stages[0], FUNDED_AT + 101).status).toBe("Delivery deadline passed");
+  });
+});
+
+describe("cancelPreview", () => {
+  const pending = { tag: "Pending", values: undefined } as const;
+
+  it("returns each undelivered stage at its rate and skips the rest", () => {
+    const d = deal([
+      stage(pending),
+      stage({ tag: "Delivered", values: [BigInt(FUNDED_AT)] }),
+      stage(pending, undefined, 0),
+    ]);
+    const p = cancelPreview(d, FUNDED_AT + 10)!;
+    expect(p.lines.map((l) => [l.index, l.toClient, l.toProviderSide])).toEqual([
+      [0, 750n, 250n],
+      [2, 0n, 1_000n],
+    ]);
+    expect([p.toClient, p.toProviderSide]).toEqual([750n, 1_250n]);
+  });
+
+  it("charges no fee once the delivery deadline has passed", () => {
+    const d = deal([stage(pending)]);
+    expect(cancelPreview(d, FUNDED_AT + 100)!.toProviderSide).toBe(250n);
+    const late = cancelPreview(d, FUNDED_AT + 101)!;
+    expect([late.toClient, late.toProviderSide, late.lines[0].overdue]).toEqual([1_000n, 0n, true]);
+  });
+
+  it("is null when the contract would refuse", () => {
+    expect(cancelPreview(deal([stage({ tag: "Paid", values: undefined })]), FUNDED_AT)).toBeNull();
+    expect(cancelPreview(deal([stage(pending)], { tag: "Open", values: undefined }), FUNDED_AT)).toBeNull();
+  });
+
+  it("rounds the same way as the contract", () => {
+    expect(bpsOf(12_345_678_901n, 3_333)).toBe((12_345_678_901n * 3_333n) / 10_000n);
   });
 });

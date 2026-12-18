@@ -14,6 +14,9 @@ describe("templates", () => {
       expect(parseXlm(s.amount)).not.toBeNull();
       expect(s.deliverWithin).toBeGreaterThan(0);
       expect(s.deliverWithin).toBeLessThanOrEqual(YEAR);
+      expect(Number(s.cancelRefund)).toBeGreaterThanOrEqual(0);
+      expect(Number(s.cancelRefund)).toBeLessThanOrEqual(100);
+      expect(s.cancelRefund).toMatch(/^\d{1,3}$/);
     }
     for (const d of [t.releaseDelay, t.silenceWindow, t.routeChangeDelay, t.fundWithin]) {
       expect(d).toBeGreaterThan(0);
@@ -23,7 +26,7 @@ describe("templates", () => {
   });
 
   it("offers a blank deal that starts with every term empty", () => {
-    expect(blank.stages).toEqual([{ name: "", amount: "", deliverWithin: null }]);
+    expect(blank.stages).toEqual([{ name: "", amount: "", deliverWithin: null, cancelRefund: "" }]);
     expect([blank.releaseDelay, blank.silenceWindow, blank.routeChangeDelay, blank.fundWithin]).toEqual([null, null, null, null]);
     expect(blank.useAgent || blank.useResolver).toBe(false);
   });

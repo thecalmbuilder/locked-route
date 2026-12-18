@@ -50,6 +50,7 @@ Locked Route is an escrow contract on Stellar that assumes someone in the deal w
 - **Locked payout route.** The client's funding call names the payout address and total it expects. Changing the payout address needs a provider proposal, a client confirmation naming the same address, and a waiting period that either side can stop.
 - **Delayed release with a veto.** Approved work is paid after a set delay, during which the client can freeze it.
 - **Silence rules.** If the provider misses a delivery deadline, anyone can refund the client. If the client stays silent after delivery, anyone can release the payment.
+- **Client cancellation.** The client can end the deal early. Each stage not yet delivered goes back at a refund rate fixed at creation, and the provider keeps the rest as a cancellation fee. A stage past its deadline goes back in full.
 - **Disputes.** An optional resolver can split a frozen stage between the two real sides, and never receive money.
 - **No admin key, no upgrade, no fee.**
 
@@ -65,7 +66,7 @@ Everything that moves money. The contract holds the deposits and enforces every 
 
 ```
 cargo test        # contract tests
-scripts/demo.sh   # five stories on testnet, about four minutes
+scripts/demo.sh   # six stories on testnet, about five minutes
 cd web && npm ci && npm run dev
 ```
 
@@ -73,11 +74,11 @@ Needs Rust 1.100.1, Stellar CLI 30.0.1 and Node 22.12 or later. No secrets or en
 
 ### Tests
 
-Unit tests for every function and time boundary, an authority matrix that calls every signed function with every wrong signer, five scenario tests, and a property test that runs thousands of random call sequences, including attacker accounts, and checks after every step that money only reaches the deal's exits, is conserved, stays fully backed, and follows the route and timing rules.
+Unit tests for every function and time boundary, an authority matrix that calls every signed function with every wrong signer, cancellation tests, six scenario tests, and a property test that runs thousands of random call sequences, including attacker accounts, and checks after every step that money only reaches the deal's exits, is conserved, stays fully backed, and follows the route and timing rules.
 
 ### Honest scope
 
-Testnet only. The contract is tested, not audited. The demo uses native testnet XLM. The website's payout-change screens were not tested in a browser. Rejection refunds, passkey sign-in and a published build were not built. The README has the full table.
+Testnet only. The contract is tested, not audited. The demo uses native testnet XLM. The website's payout-change screens were not tested in a browser. Passkey sign-in was not built. The README has the full table.
 
 ## Video script (90 seconds, optional)
 

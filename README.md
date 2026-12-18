@@ -24,7 +24,7 @@ flowchart LR
   K -- fixed share of each payment --> A[Agent]
 ```
 
-1. **The provider sets the terms.** Payout address, client (or open), optional agent and share (up to 50%), optional resolver, up to 12 stages with amounts and delivery deadlines, and the waiting periods. The terms cannot change after creation, except the payout address through the route change below.
+1. **The provider sets the terms.** Payout address, client (or open), optional agent and share (up to 50%), optional resolver, up to 12 stages with amounts, delivery deadlines and a refund rate if the client cancels, and the waiting periods. The terms cannot change after creation, except the payout address through the route change below.
 2. **The client pays.** The funding call names the payout address and the total the client expects. If either differs from the deal, the contract rejects it.
 3. **Each stage settles by rule.**
 
@@ -39,6 +39,7 @@ stateDiagram-v2
   Approved --> Paid: anyone, after the release delay
   Delivered --> Paid: anyone, after the silence window
   Pending --> Refunded: anyone, after the delivery deadline
+  Pending --> Split: client cancels, at the stage's refund rate
   Frozen --> Split: resolver, or a split both sides accept
   Frozen --> Refunded: provider refunds
   Paid --> [*]
@@ -47,6 +48,8 @@ stateDiagram-v2
 ```
 
 A split can also settle any stage that is not final, when one side offers it and the other accepts the same numbers. The provider can refund any stage that is not final.
+
+**Client cancellation.** The client may end the deal at any time. Each stage the provider has not yet delivered goes back to the client at the rate fixed for it at creation, and the provider side keeps the rest as a cancellation fee. A stage past its delivery deadline goes back in full. Delivered, approved and frozen stages are not touched. Only the client can cancel, and cancelling always costs the client the fee, so it gives no one a way to take money they are not owed.
 
 **Route change.** The provider proposes a new payout address, the client confirms by naming the same address, then a waiting period fixed in the deal must pass. Either side can cancel until it is applied. After that, anyone can apply it.
 
@@ -58,7 +61,7 @@ Each row was checked against the contract code. The full analysis is in [docs/TH
 |---|---|
 | A fake email, call or deepfake says the payment details changed | Nothing. The payout address cannot be changed off-chain |
 | The provider's key is stolen | The thief can claim delivery (the client can freeze it), refund the client, or propose a new payout address, which needs the client's confirmation of that exact address and the waiting period. The thief cannot send money anywhere else |
-| The client's key is stolen | The thief can approve a release to the real payout address or freeze a stage. The thief cannot pull the deposit out early or pay anyone else. Refunds still go to the client's account, which the thief now controls |
+| The client's key is stolen | The thief can approve a release to the real payout address, freeze a stage, or cancel the deal, which settles undelivered stages at their fixed refund rates. The thief cannot pay anyone else. Refunds go to the client's account, which the thief now controls |
 | The payout account's own key is stolen | Payments that reach the payout address can be spent by the thief. The contract cannot protect an exit's own wallet |
 | The resolver is compromised or impersonated | A frozen stage can be split unfairly between the two real sides. Nothing goes to a third party |
 | The website is tampered with | The client's funding call names the payout address and total. If they do not match the deal, the contract rejects the payment. The deal can be checked on any block explorer |
@@ -70,14 +73,14 @@ Each row was checked against the contract code. The full analysis is in [docs/TH
 
 | # | Invariant | Test |
 |---|---|---|
-| I1 | **Exits.** Every transfer out of the contract goes to that deal's client, current payout or agent address. No other address ever receives funds | [properties.rs, I1 check](contracts/locked_route/src/test/properties.rs#L396) |
-| I2 | **Conservation.** For each deal: paid out + refunded + still held = funded. Each stage is paid out once | [properties.rs, I2 check](contracts/locked_route/src/test/properties.rs#L376) |
-| I3 | **Solvency.** The contract's balance is never less than the sum still held across all deals. The test asserts exact equality | [properties.rs, I3 check](contracts/locked_route/src/test/properties.rs#L393) |
-| I4 | **Route.** The payout address changes only after a provider proposal, a client confirmation naming the same address and the full waiting period, with no cancellation in between | [properties.rs, I4 model](contracts/locked_route/src/test/properties.rs#L332) |
-| I5 | **Timing.** Without a split or a resolver decision, the provider is never paid before the release delay or silence window has passed, and a stranger never refunds before the delivery deadline | [properties.rs, I5 checks](contracts/locked_route/src/test/properties.rs#L243) and the boundary tests in [unit.rs](contracts/locked_route/src/test/unit.rs) |
+| I1 | **Exits.** Every transfer out of the contract goes to that deal's client, current payout or agent address. No other address ever receives funds | [properties.rs, I1 check](contracts/locked_route/src/test/properties.rs#L441) |
+| I2 | **Conservation.** For each deal: paid out + refunded + still held = funded. Each stage is paid out once | [properties.rs, I2 check](contracts/locked_route/src/test/properties.rs#L421) |
+| I3 | **Solvency.** The contract's balance is never less than the sum still held across all deals. The test asserts exact equality | [properties.rs, I3 check](contracts/locked_route/src/test/properties.rs#L438) |
+| I4 | **Route.** The payout address changes only after a provider proposal, a client confirmation naming the same address and the full waiting period, with no cancellation in between | [properties.rs, I4 model](contracts/locked_route/src/test/properties.rs#L351) |
+| I5 | **Timing.** Without a split, a cancellation or a resolver decision, the provider is never paid before the release delay or silence window has passed, and a stranger never refunds before the delivery deadline. A client cancellation charges no fee on a stage whose delivery deadline has passed | [properties.rs, I5 checks](contracts/locked_route/src/test/properties.rs#L262) and the boundary tests in [unit.rs](contracts/locked_route/src/test/unit.rs) |
 | I6 | **Authority.** Each function succeeds only for its role | [authority.rs](contracts/locked_route/src/test/authority.rs) calls every signed function with every wrong signer |
 
-A mutation check confirmed the property test fails when the contract is broken: sending the agent's share to the provider failed the conservation check. [`scenarios.rs`](contracts/locked_route/src/test/scenarios.rs) mirrors the five demo stories, and [`unit.rs`](contracts/locked_route/src/test/unit.rs) covers every function's success case, failure cases and both sides of each time boundary.
+Mutation checks confirmed the property test fails when the contract is broken: sending the agent's share to the provider failed the conservation check, and charging the refund rate as the cancellation fee failed the cancellation check. [`cancel.rs`](contracts/locked_route/src/test/cancel.rs) covers client cancellation, [`scenarios.rs`](contracts/locked_route/src/test/scenarios.rs) mirrors the demo stories, and [`unit.rs`](contracts/locked_route/src/test/unit.rs) covers every function's success case, failure cases and both sides of each time boundary.
 
 ## How to run
 
@@ -97,7 +100,7 @@ No environment variables or secrets are needed. The scripts create their own tes
 # (cargo test --release runs them in about a minute after its own build)
 cargo test
 
-# The five stories on testnet, about four minutes. Writes docs/DEMO-RUN.md
+# The six stories on testnet, about five minutes. Writes docs/DEMO-RUN.md
 scripts/demo.sh
 
 # Website at http://localhost:5173, using the contract in deployments/testnet.json
@@ -119,12 +122,12 @@ To act on a deal in the browser you need a Stellar wallet set to testnet, such a
 | The contract, deployed to testnet with no admin key | No audit. The contract is tested, not reviewed by a third party |
 | Fixed exits, route change, delayed release with a veto, silence rules, agent split, resolver split | Not deployed to mainnet. No real money has ever been held |
 | Unit, authority, scenario and property tests; CI runs 3,000 property cases | No fuzz target with Stellar's fuzzing guide |
-| `scripts/demo.sh` runs five stories, including blocked attacks, and records every transaction | The demo uses native testnet XLM. Other tokens work through the same interface but were not tested on testnet |
+| `scripts/demo.sh` runs six stories, including blocked attacks, and records every transaction | The demo uses native testnet XLM. Other tokens work through the same interface but were not tested on testnet |
 | The website. Tested in a browser with Varial on testnet: create a deal, pay, deliver, approve, release, freeze and a resolver split | The website's payout-change screens were not tested in a browser. The route change itself is covered by contract tests and demo story 2 |
 | | The site keeps no data of its own. Stage names travel in the deal link, not on chain |
 | A public page per deal showing what is held, where it can go and each stage's state | Activity history comes from the public RPC, which keeps about seven days |
 | | No fiat on-ramp or off-ramp, no KYC, no identity checks on the parties |
-| | Rejection refunds (stretch S1), passkey sign-in (S2) and a published build (S3) are not built |
+| | Passkey sign-in (stretch S2) is not built |
 
 ## How it differs from Pacta and Trustless Work
 
@@ -145,7 +148,6 @@ Pacta and Trustless Work cover things Locked Route does not, such as fiat payout
 
 - **Audit.** An independent review comes before any mainnet use.
 - **Exit wallets.** The contract pays the right addresses but cannot protect their wallets. Passkey smart accounts (stretch S2) would make the client and provider keys harder to steal.
-- **Rejection refunds.** A refund schedule fixed at creation for when a government rejects an application (stretch S1).
 - **Stablecoins.** Run the demo with testnet USDC, the asset real deposits would use.
 - **Notifications.** The parties learn about a proposed route change only by visiting the deal page. An email or chat alert would shorten the time to cancel a malicious proposal.
 - **History.** A small indexer would keep activity older than the RPC's seven days.

@@ -130,6 +130,49 @@ export function stageActions(deal: Deal, st: Stage, roles: Set<Role>, connected:
   return out;
 }
 
+/** `floor(amount * bps / 10000)`, computed the same way as the contract's `bps_of`. */
+export function bpsOf(amount: bigint, bps: number): bigint {
+  const b = BigInt(bps);
+  return (amount / 10_000n) * b + ((amount % 10_000n) * b) / 10_000n;
+}
+
+export interface CancelLine {
+  index: number;
+  toClient: bigint;
+  toProviderSide: bigint;
+  /** The delivery deadline has passed, so the stage goes back in full. */
+  overdue: boolean;
+}
+
+export interface CancelPreview {
+  lines: CancelLine[];
+  toClient: bigint;
+  toProviderSide: bigint;
+}
+
+/**
+ * What the client's `cancel_deal` would do now, mirroring the contract: each
+ * stage not yet delivered goes back to the client at its fixed rate, or in
+ * full once its deadline has passed. Null when the contract would refuse.
+ */
+export function cancelPreview(deal: Deal, now: number): CancelPreview | null {
+  if (deal.status.tag !== "Funded") return null;
+  const lines: CancelLine[] = [];
+  deal.stages.forEach((st, index) => {
+    if (st.status.tag !== "Pending") return;
+    const due = deadline(deal, st);
+    const overdue = due !== null && now > due;
+    const fee = overdue ? 0n : bpsOf(st.amount, 10_000 - st.cancel_refund_bps);
+    lines.push({ index, toClient: st.amount - fee, toProviderSide: fee, overdue });
+  });
+  if (lines.length === 0) return null;
+  return {
+    lines,
+    toClient: lines.reduce((sum, l) => sum + l.toClient, 0n),
+    toProviderSide: lines.reduce((sum, l) => sum + l.toProviderSide, 0n),
+  };
+}
+
 export function offerText(deal: Deal, st: Stage): string | null {
   if (!st.offer_by) return null;
   const who = st.offer_by === deal.client ? "The client" : "The provider";

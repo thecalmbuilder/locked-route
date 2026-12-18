@@ -1,4 +1,4 @@
-//! The five stories that `scripts/demo.sh` runs on testnet, as tests.
+//! The six stories that `scripts/demo.sh` runs on testnet, as tests.
 
 use super::*;
 use crate::{DealStatus, StageStatus};
@@ -110,4 +110,35 @@ fn story_5_freeze_and_resolve() {
     assert_eq!(s.balance(&s.payout) + s.balance(&s.agent), provider_side);
     assert_eq!(s.balance(&s.resolver), 0);
     assert_eq!(s.balance(&s.contract), 0);
+}
+
+/// Story 6: the provider delivers stage 0, then the client cancels. Stage 1
+/// goes back at its refund rate, the provider side keeps the rest, and the
+/// delivered stage is left to its own rules. Only the client can cancel.
+#[test]
+fn story_6_client_cancels() {
+    let s = Setup::new();
+    let id = s.create(&s.terms(2));
+    s.fund(id);
+    s.lr().mark_delivered(&id, &0);
+
+    s.env.set_auths(&[]);
+    assert!(failed(s.lr().try_cancel_deal(&id)));
+    s.env.mock_all_auths();
+
+    let client_before = s.balance(&s.client);
+    s.lr().cancel_deal(&id);
+
+    let refund = STAGE_AMOUNT / 4 * 3;
+    assert_eq!(s.balance(&s.client) - client_before, refund);
+    assert_eq!(
+        s.balance(&s.payout) + s.balance(&s.agent),
+        STAGE_AMOUNT - refund
+    );
+    let deal = s.deal(id);
+    assert!(matches!(
+        deal.stages.get(0).unwrap().status,
+        StageStatus::Delivered(_)
+    ));
+    assert_eq!(deal.status, DealStatus::Funded);
 }

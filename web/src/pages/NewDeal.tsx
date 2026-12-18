@@ -41,6 +41,8 @@ interface StageInput {
   name: string;
   amount: string;
   within: Span;
+  /** Percent the client gets back on cancelling before delivery. */
+  refund: string;
 }
 
 interface Form {
@@ -67,7 +69,7 @@ function fromTemplate(t: Template, payout: string): Form {
     agentPercent: t.agentPercent,
     useResolver: t.useResolver,
     resolver: "",
-    stages: t.stages.map((s) => ({ name: s.name, amount: s.amount, within: toSpan(s.deliverWithin) })),
+    stages: t.stages.map((s) => ({ name: s.name, amount: s.amount, within: toSpan(s.deliverWithin), refund: s.cancelRefund })),
     releaseDelay: toSpan(t.releaseDelay),
     silenceWindow: toSpan(t.silenceWindow),
     routeChangeDelay: toSpan(t.routeChangeDelay),
@@ -76,6 +78,14 @@ function fromTemplate(t: Template, payout: string): Form {
 }
 
 const isAccount = (a: string) => StrKey.isValidEd25519PublicKey(a.trim());
+
+/** A percent from 0 to 100 with up to two decimals, as basis points, or null. */
+function percentToBps(text: string): number | null {
+  const t = text.trim();
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(t)) return null;
+  const bps = Math.round(Number(t) * 100);
+  return bps <= 10_000 ? bps : null;
+}
 
 type Errors = Partial<Record<string, string>>;
 
@@ -103,6 +113,7 @@ function validate(f: Form, provider: string | null): Errors {
   f.stages.forEach((s, i) => {
     if (parseXlm(s.amount) === null) e[`amount-${i}`] = "A positive amount, up to 7 decimal places.";
     if (seconds(s.within) === null) e[`within-${i}`] = "From 1 second to 1 year.";
+    if (percentToBps(s.refund) === null) e[`refund-${i}`] = "A percent from 0 to 100.";
   });
   for (const k of ["releaseDelay", "silenceWindow", "routeChangeDelay", "fundWithin"] as const) {
     if (seconds(f[k]) === null) e[k] = "From 1 second to 1 year.";
@@ -118,7 +129,11 @@ function toTerms(f: Form): DealTerms {
     agent_bps: f.useAgent ? Math.round(Number(f.agentPercent) * 100) : 0,
     resolver: f.useResolver ? f.resolver.trim() : null,
     token: TOKEN_ID,
-    stages: f.stages.map((s) => ({ amount: parseXlm(s.amount)!, deliver_within: BigInt(seconds(s.within)!) })),
+    stages: f.stages.map((s) => ({
+      amount: parseXlm(s.amount)!,
+      deliver_within: BigInt(seconds(s.within)!),
+      cancel_refund_bps: percentToBps(s.refund)!,
+    })),
     release_delay: BigInt(seconds(f.releaseDelay)!),
     silence_window: BigInt(seconds(f.silenceWindow)!),
     route_change_delay: BigInt(seconds(f.routeChangeDelay)!),
@@ -151,7 +166,7 @@ export function NewDeal() {
   }
 
   function addStage() {
-    set("stages", [...form.stages, { name: "", amount: "", within: EMPTY_SPAN }]);
+    set("stages", [...form.stages, { name: "", amount: "", within: EMPTY_SPAN, refund: "" }]);
   }
 
   async function submit(e: FormEvent) {
@@ -255,7 +270,11 @@ export function NewDeal() {
 
       <section className="panel stack" aria-labelledby="stages-title">
         <h2 id="stages-title">Stages</h2>
-        <p className="small muted">Stage names travel in the deal link. The contract stores the amounts and deadlines.</p>
+        <p className="small muted">
+          Stage names travel in the deal link. The contract stores the amounts and deadlines. The client may cancel at
+          any time: each stage not yet delivered then goes back to the client by the refund you set here, and you keep
+          the rest as a cancellation fee. A stage past its delivery deadline always goes back in full.
+        </p>
         {form.stages.map((s, i) => (
           <div className="stage-row" key={i}>
             <Field id={`name-${i}`} label={`Stage ${i + 1} name`}>
@@ -282,6 +301,14 @@ export function NewDeal() {
               error={err(`within-${i}`)}
               onChange={(within) => set("stages", form.stages.map((x, j) => (j === i ? { ...x, within } : x)))}
             />
+            <Field id={`refund-${i}`} label="Refund if cancelled (%)" error={err(`refund-${i}`)}>
+              <input
+                id={`refund-${i}`}
+                inputMode="decimal"
+                value={s.refund}
+                onChange={(e) => set("stages", form.stages.map((x, j) => (j === i ? { ...x, refund: e.target.value } : x)))}
+              />
+            </Field>
             <button
               type="button"
               className="button quiet"

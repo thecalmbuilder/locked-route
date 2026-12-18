@@ -31,7 +31,7 @@ call() {
   stellar contract invoke --id "$CID" --source-account "lr-show-$source" "${NET[@]}" -- "$@" 2>/dev/null | tr -d '\r"'
 }
 
-STAGES="{\"amount\":\"$((800 * XLM))\",\"deliver_within\":$((21 * DAY))},{\"amount\":\"$((1500 * XLM))\",\"deliver_within\":$((60 * DAY))},{\"amount\":\"$((700 * XLM))\",\"deliver_within\":$((90 * DAY))}"
+STAGES="{\"amount\":\"$((800 * XLM))\",\"deliver_within\":$((21 * DAY)),\"cancel_refund_bps\":5000},{\"amount\":\"$((1500 * XLM))\",\"deliver_within\":$((60 * DAY)),\"cancel_refund_bps\":7500},{\"amount\":\"$((700 * XLM))\",\"deliver_within\":$((90 * DAY)),\"cancel_refund_bps\":9000}"
 TERMS="{\"payout\":\"$PAYOUT\",\"client\":\"$CLIENT\",\"agent\":\"$AGENT\",\"agent_bps\":1000,\"resolver\":\"$RESOLVER\",\"token\":\"$TOKEN\",\"stages\":[$STAGES],\"release_delay\":$((2 * DAY)),\"silence_window\":$((7 * DAY)),\"route_change_delay\":$((7 * DAY)),\"fund_by\":$(( $(date +%s) + 7 * DAY ))}"
 
 DEAL=$(call provider create_deal --provider "$PROVIDER" --terms "$TERMS")
