@@ -27,3 +27,6 @@ test_snapshots/
 .hallmark/
 .impeccable/
 *.tsbuildinfo
+
+# Event archive copied in from the history branch at build time
+web/public/history/

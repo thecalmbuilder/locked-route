@@ -1,0 +1,51 @@
+name: Archive contract events
+
+# The public testnet RPC keeps about seven days of events. Once a day this
+# saves the contract's new events to the `history` branch and redeploys the
+# site, which serves the file at history/<contract id>.json and shows those
+# events alongside the RPC's own.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: history
+          path: history-branch
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/archive-events.mjs history-branch
+      - name: Commit new events to the history branch
+        id: commit
+        working-directory: history-branch
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Events through $(date -u +%Y-%m-%d)"
+          git push origin HEAD:history
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Redeploy the site with the new file
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"

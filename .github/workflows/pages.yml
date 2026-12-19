@@ -20,6 +20,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # The event archive kept by archive.yml, served at history/<contract id>.json.
+      - uses: actions/checkout@v4
+        with:
+          ref: history
+          path: history-branch
+      - run: mkdir -p web/public/history && cp history-branch/*.json web/public/history/
       - uses: actions/setup-node@v4
         with:
           node-version: 22

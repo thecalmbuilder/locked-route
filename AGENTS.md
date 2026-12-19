@@ -33,9 +33,10 @@ Run from the repository root unless stated.
 | Demo on testnet | `scripts/demo.sh` | About five minutes. Prints each step, ends with `All six stories completed in <N>s. Record written to docs/DEMO-RUN.md`, exit code 0 |
 | Demo on a fresh contract | `scripts/demo.sh --fresh` | Same, against a new copy deployed for that run only |
 | Deploy a new copy | `scripts/deploy.sh` | Prints the new contract ID and rewrites `deployments/testnet.json` |
+| Archive contract events | `node scripts/archive-events.mjs <dir>` | Prints `<contract ID>: <n> new events, <total> in total, ledgers <from> to <to>` and writes `<dir>/<contract ID>.json`. The `Archive contract events` workflow runs it daily on the `history` branch |
 | Website install | `cd web && npm ci` | Installs without errors |
 | Website dev server | `npm run dev` (in `web/`) | Serves http://localhost:5173 |
-| Website checks | `npm run lint`, `npm test`, `npm run build` (in `web/`) | No lint errors; `Tests 34 passed (34)`; `web/dist` built |
+| Website checks | `npm run lint`, `npm test`, `npm run build` (in `web/`) | No lint errors; `Tests 41 passed (41)`; `web/dist` built |
 | Website on testnet | `npm run test:testnet` (in `web/`) | About a minute. Creates, funds and releases a real deal through the site's code; `1 passed` |
 
 The demo and the deploy script create their own testnet accounts with Friendbot and keep the keys in `scripts/.demo/`, which git ignores.
@@ -46,7 +47,7 @@ The demo and the deploy script create their own testnet accounts with Friendbot 
 |---|---|
 | `contracts/locked_route/src/lib.rs` | The contract |
 | `contracts/locked_route/src/test/` | Unit, authority, scenario and property tests |
-| `scripts/` | `demo.sh`, `deploy.sh`, `showcase.sh` (creates the showcase deal), `bindings.sh` (regenerates `web/src/contract/`) |
+| `scripts/` | `demo.sh`, `deploy.sh`, `showcase.sh` (creates the showcase deal), `bindings.sh` (regenerates `web/src/contract/`), `archive-events.mjs` (saves the contract's events for the deal page) |
 | `web/` | The website: Vite, React, TypeScript, Stellar Wallets Kit |
 | `docs/` | Threat model, demo record, build spec, submission text |
 

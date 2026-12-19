@@ -5,6 +5,7 @@ import type { AssembledTransaction, Result } from "@stellar/stellar-sdk/contract
 import { Client, type ContractEvent, type Deal, type DealTerms } from "../contract";
 import { CONTRACT_ID, NETWORK_PASSPHRASE, RPC_URL } from "../config";
 import { describeError } from "./errors";
+import { archivedForDeal, historyComplete, mergeById, type EventArchive } from "./history";
 
 /** Signs a transaction envelope. The wallet kit and a test keypair both fit. */
 export type Signer = (
@@ -48,6 +49,7 @@ export async function dealCount(): Promise<bigint> {
 }
 
 export interface Activity {
+  id: string;
   event: ContractEvent;
   at: Date;
   txHash: string;
@@ -55,16 +57,25 @@ export interface Activity {
 }
 
 /**
- * The deal's history, rebuilt from contract events. The public testnet RPC keeps
- * about seven days of events and scans a limited number of ledgers per request,
- * so this pages through the whole window with the returned cursor. `complete`
- * is false when the deal's creation is older than the window.
+ * The event archive the site is deployed with (see .github/workflows/archive.yml),
+ * or null when there is none, such as on the dev server or in Node.
  */
-export async function getActivity(id: bigint): Promise<{ items: Activity[]; complete: boolean }> {
+async function loadArchive(): Promise<EventArchive | null> {
+  if (typeof document === "undefined") return null;
+  try {
+    const res = await fetch(new URL(`history/${CONTRACT_ID}.json`, document.baseURI));
+    if (!res.ok) return null;
+    const archive = (await res.json()) as EventArchive;
+    return archive.contractId === CONTRACT_ID ? archive : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The deal's events still held by the public RPC, about the last seven days. */
+async function liveActivity(dealTopic: string): Promise<Activity[]> {
   const health = await server.getHealth();
-  const filters: rpc.Api.EventFilter[] = [
-    { type: "contract", contractIds: [CONTRACT_ID], topics: [["*", nativeToScVal(id, { type: "u64" }).toXDR("base64")]] },
-  ];
+  const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [CONTRACT_ID], topics: [["*", dealTopic]] }];
   const items: Activity[] = [];
   // The retention window slides forward every few seconds, so start a little
   // inside it or the node rejects the request.
@@ -72,14 +83,38 @@ export async function getActivity(id: bigint): Promise<{ items: Activity[]; comp
   for (let page = 0; page < 40; page++) {
     for (const e of res.events) {
       const event = reader.parseEvent(e.topic, e.value);
-      if (event) items.push({ event, at: new Date(e.ledgerClosedAt), txHash: e.txHash, ledger: e.ledger });
+      if (event) items.push({ id: e.id, event, at: new Date(e.ledgerClosedAt), txHash: e.txHash, ledger: e.ledger });
     }
     // A cursor encodes the scan position; its high 32 bits are the ledger.
     const scanned = Number(BigInt(res.cursor.split("-")[0]) >> 32n);
     if (!res.cursor || scanned >= res.latestLedger) break;
     res = await server.getEvents({ filters, cursor: res.cursor, limit: 200 });
   }
-  return { items, complete: items.some((a) => a.event.name === "DealCreated") };
+  return items;
+}
+
+/**
+ * The deal's history, rebuilt from contract events: the site's archive of
+ * older events plus what the public RPC still holds. `complete` is false when
+ * the deal's creation is missing or the archive has a gap after it.
+ */
+export async function getActivity(id: bigint): Promise<{ items: Activity[]; complete: boolean }> {
+  const dealTopic = nativeToScVal(id, { type: "u64" }).toXDR("base64");
+  const [archive, live] = await Promise.allSettled([loadArchive(), liveActivity(dealTopic)]);
+  const saved = archive.status === "fulfilled" ? archive.value : null;
+  if (live.status === "rejected" && !saved) throw live.reason;
+
+  const archived: Activity[] = [];
+  for (const e of archivedForDeal(saved, dealTopic)) {
+    const event = reader.parseEvent(e.topic, e.value);
+    if (event) archived.push({ id: e.id, event, at: new Date(e.ledgerClosedAt), txHash: e.txHash, ledger: e.ledger });
+  }
+  const items = mergeById(archived, live.status === "fulfilled" ? live.value : []);
+  const complete = historyComplete(
+    items.map((a) => ({ name: a.event.name, ledger: a.ledger })),
+    saved?.gaps ?? [],
+  );
+  return { items, complete };
 }
 
 // ----- Writes ----------------------------------------------------------------------

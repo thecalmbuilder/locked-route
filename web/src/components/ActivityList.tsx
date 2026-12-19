@@ -17,8 +17,8 @@ export function ActivityList({ activity, deal }: { activity: { items: Activity[]
     <div className="stack">
       {items.length > 0 ? (
         <ol className="activity">
-          {items.map((a, i) => (
-            <li key={`${a.txHash}-${i}`}>
+          {items.map((a) => (
+            <li key={a.id}>
               <time dateTime={a.at.toISOString()} className="small muted">
                 {formatDate(a.at)}
               </time>
@@ -34,8 +34,9 @@ export function ActivityList({ activity, deal }: { activity: { items: Activity[]
       )}
       {!activity.complete && (
         <p className="small muted">
-          The public testnet node keeps about seven days of history, so older steps may be missing here. The deal’s
-          current state above is always complete.
+          Older steps may be missing here. The public testnet node keeps about seven days of history, and this site’s
+          daily archive of it does not reach back to this deal’s start. The deal’s current state above is always
+          complete.
         </p>
       )}
     </div>

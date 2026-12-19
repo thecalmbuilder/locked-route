@@ -145,7 +145,7 @@ How a release is made: [docs/RELEASE.md](docs/RELEASE.md).
 | `scripts/demo.sh` runs six stories, including blocked attacks, and records every transaction | The demo uses native testnet XLM. Other tokens work through the same interface but were not tested on testnet |
 | The website. Tested in a browser with Varial on testnet: create a deal, pay, deliver, approve, release, freeze and a resolver split | The website's payout-change screens were not tested in a browser. The route change itself is covered by contract tests and demo story 2 |
 | | The site keeps no data of its own. Stage names travel in the deal link, not on chain |
-| A public page per deal showing what is held, where it can go and each stage's state | Activity history comes from the public RPC, which keeps about seven days |
+| A public page per deal showing what is held, where it can go and each stage's state | The public RPC keeps about seven days of events. A GitHub Action saves the contract's events once a day to the `history` branch, and the deal page reads both. The archive holds every event since the contract went live on Dec 18, 2026. If the Action misses more than seven days, the page says the history may be incomplete |
 | | No fiat on-ramp or off-ramp, no KYC, no identity checks on the parties |
 | A reproducible release build in a pinned Docker image, a GitHub build attestation (SEP-55), and a Stellar Registry entry | The Registry entry is in the open `unverified/` channel, which needs no approval |
 | | Passkey sign-in (stretch S2) is not built |
@@ -171,7 +171,7 @@ Pacta and Trustless Work cover things Locked Route does not, such as fiat payout
 - **Exit wallets.** The contract pays the right addresses but cannot protect their wallets. Passkey smart accounts (stretch S2) would make the client and provider keys harder to steal.
 - **Stablecoins.** Run the demo with testnet USDC, the asset real deposits would use.
 - **Notifications.** The parties learn about a proposed route change only by visiting the deal page. An email or chat alert would shorten the time to cancel a malicious proposal.
-- **History.** A small indexer would keep activity older than the RPC's seven days.
+- **History.** The event archive depends on GitHub Actions running at least once a week. An indexer service would remove that dependency and add search.
 
 ## License
 
