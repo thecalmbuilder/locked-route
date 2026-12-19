@@ -9,7 +9,7 @@ export function Home() {
       <section className="hero" aria-labelledby="home-title">
         <div className="hero-text">
           <h1 id="home-title">Service deposits that cannot be redirected</h1>
-          <p className="lead">The contract can pay only three addresses, all fixed before payment.</p>
+          <p className="lead">The contract can pay only three addresses, all named in the deal.</p>
           <div className="actions">
             <Link className="button" to="/new">
               Create a deal
@@ -30,13 +30,13 @@ export function Home() {
             <h3>The provider sets the terms</h3>
             <p>
               Payout address, agent share, stages, deadlines and waiting periods. Only the payout address can change
-              later: the provider proposes, the client confirms, and a waiting period of days lets either side stop it.
+              later: the provider proposes, the client confirms, and a waiting period set in the deal lets either side stop it.
             </p>
           </li>
           <li>
             <span className="step-n">2</span>
             <h3>The client pays the deposit</h3>
-            <p>Their wallet shows the payout address and the total before they sign, so a tampered page is caught.</p>
+            <p>Their wallet shows the payout address and the total before they sign, so a page that swaps either is caught.</p>
           </li>
           <li>
             <span className="step-n">3</span>

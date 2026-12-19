@@ -350,6 +350,27 @@ fn freeze_only_delivered_or_approved() {
     assert_eq!(flat(s.lr().try_approve(&id, &1)), Err(Error::WrongStatus));
 }
 
+#[test]
+fn freeze_stays_possible_until_the_stage_is_paid() {
+    // The end of a waiting time lets anyone release the stage. It does not end
+    // the client's veto: until someone calls release, the client can freeze.
+    let s = Setup::new();
+    let id = s.funded();
+    s.lr().mark_delivered(&id, &0);
+    s.lr().approve(&id, &1);
+    s.lr().mark_delivered(&id, &2);
+    s.set_time(START + SILENCE);
+
+    s.lr().freeze(&id, &0);
+    s.lr().freeze(&id, &1);
+    assert_eq!(flat(s.lr().try_release(&id, &0)), Err(Error::WrongStatus));
+    assert_eq!(flat(s.lr().try_release(&id, &1)), Err(Error::WrongStatus));
+
+    // Stage 2 was releasable at the same moment. Once paid, it cannot be frozen.
+    s.lr().release(&id, &2);
+    assert_eq!(flat(s.lr().try_freeze(&id, &2)), Err(Error::WrongStatus));
+}
+
 // ----- release ---------------------------------------------------------------------------
 
 #[test]
@@ -516,6 +537,32 @@ fn settlement_failures() {
     assert_eq!(
         flat(s.lr().try_offer_settlement(&id, &0, &s.client, &1)),
         Err(Error::WrongStatus)
+    );
+}
+
+#[test]
+fn standing_offer_survives_stage_changes_until_replaced() {
+    // An offer has no expiry. It stands until it is accepted, replaced, or the
+    // stage settles, so its maker withdraws it by making a new offer.
+    let s = Setup::new();
+    let id = s.funded();
+    s.lr().offer_settlement(&id, &0, &s.provider, &2_000);
+    s.lr().mark_delivered(&id, &0);
+    s.lr().approve(&id, &0);
+    let st = s.deal(id).stages.get(0).unwrap();
+    assert_eq!(st.offer_by, Some(s.provider.clone()));
+    assert_eq!(st.offer_bps, 2_000);
+    s.lr().accept_settlement(&id, &0, &s.client, &2_000);
+    assert_eq!(
+        s.deal(id).stages.get(0).unwrap().status,
+        StageStatus::Split(2_000)
+    );
+
+    s.lr().offer_settlement(&id, &1, &s.provider, &2_000);
+    s.lr().offer_settlement(&id, &1, &s.provider, &10_000);
+    assert_eq!(
+        flat(s.lr().try_accept_settlement(&id, &1, &s.client, &2_000)),
+        Err(Error::OfferMismatch)
     );
 }
 

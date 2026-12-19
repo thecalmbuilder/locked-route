@@ -41,6 +41,35 @@ fn cancel_splits_every_undelivered_stage_by_its_rate() {
 }
 
 #[test]
+fn cancel_settles_a_deal_with_the_most_stages() {
+    // The heaviest call the contract has: each of the 12 stages pays the
+    // client, the payout address and the agent. The same call on testnet
+    // (deal 17) used 10,252 of the 16,384 event bytes a transaction may emit.
+    let s = Setup::new();
+    let id = s.create(&s.terms(crate::MAX_STAGES));
+    s.fund(id);
+    let client_before = s.balance(&s.client);
+
+    // The call itself uses about 9 million instructions and 2 MB here. The
+    // test host's diagnostic recording of it needs about 49 MB of the 40 MB it
+    // is allowed, a limit that exists only in tests, so lift the limits and
+    // check the call's own use instead.
+    s.env.cost_estimate().budget().reset_unlimited();
+    cancel(&s, id).unwrap();
+    let budget = s.env.cost_estimate().budget();
+    assert!(budget.cpu_instruction_cost() < 100_000_000);
+    assert!(budget.memory_bytes_cost() < 40 * 1024 * 1024);
+
+    assert_eq!(s.deal(id).status, DealStatus::Closed);
+    let n = crate::MAX_STAGES as i128;
+    let (client, payout, agent) = shares(CANCEL_BPS);
+    assert_eq!(s.balance(&s.client) - client_before, n * client);
+    assert_eq!(s.balance(&s.payout), n * payout);
+    assert_eq!(s.balance(&s.agent), n * agent);
+    assert_eq!(s.balance(&s.contract), 0);
+}
+
+#[test]
 fn cancel_leaves_delivered_approved_and_frozen_stages_alone() {
     let s = Setup::new();
     let id = s.create(&s.terms(4));

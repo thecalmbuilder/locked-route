@@ -216,7 +216,7 @@ export function DealPage() {
         <dl className="rules">
           <dt>Wait after approval</dt>
           <dd>
-            {duration(deal.release_delay)} before approved work can be paid. The client can freeze it during this time.{" "}
+            {duration(deal.release_delay)} before approved work can be paid. The client can freeze it until it is paid.{" "}
             <ShortFlag seconds={deal.release_delay} />
           </dd>
           <dt>Silence window</dt>
@@ -227,7 +227,7 @@ export function DealPage() {
           <dt>Payout address change</dt>
           <dd>
             The provider proposes, the client confirms, then {duration(deal.route_change_delay)} must pass. Either side
-            can cancel until then. <ShortFlag seconds={deal.route_change_delay} />
+            can cancel until it is applied. <ShortFlag seconds={deal.route_change_delay} />
           </dd>
           <dt>If the client cancels</dt>
           <dd>
@@ -382,7 +382,7 @@ function RouteChangeBanner(props: {
         {at === null
           ? "It takes effect only if the client confirms it, and then after a waiting period."
           : now >= at
-            ? "The client confirmed it and the waiting period is over. Anyone can now apply it."
+            ? "The client confirmed it and the waiting period is over. Anyone can now apply it. Until someone does, either side can still cancel it."
             : `The client confirmed it. It can be applied from ${dateTime(at)} (${until(at, now)}). Either side can still cancel it.`}
       </p>
       <Address value={proposed} label="Proposed payout address" />

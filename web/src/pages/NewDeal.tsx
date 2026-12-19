@@ -336,7 +336,7 @@ export function NewDeal() {
       <section className="panel stack" aria-labelledby="waits-title">
         <h2 id="waits-title">Waiting periods</h2>
         <div className="grid-2">
-          <SpanField id="releaseDelay" label="Wait after the client approves" hint="The client can still freeze the payment during this time." span={form.releaseDelay} error={err("releaseDelay")} onChange={(v) => set("releaseDelay", v)} />
+          <SpanField id="releaseDelay" label="Wait after the client approves" hint="The client can freeze the payment until it is paid." span={form.releaseDelay} error={err("releaseDelay")} onChange={(v) => set("releaseDelay", v)} />
           <SpanField id="silenceWindow" label="Silence window" hint="If the client says nothing this long after delivery, anyone can release the payment." span={form.silenceWindow} error={err("silenceWindow")} onChange={(v) => set("silenceWindow", v)} />
           <SpanField id="routeChangeDelay" label="Wait before a new payout address applies" hint="Starts after the client confirms the change." span={form.routeChangeDelay} error={err("routeChangeDelay")} onChange={(v) => set("routeChangeDelay", v)} />
           <SpanField id="fundWithin" label="The client must pay within" span={form.fundWithin} error={err("fundWithin")} onChange={(v) => set("fundWithin", v)} />

@@ -57,21 +57,21 @@ export function stageView(deal: Deal, st: Stage, now: number): StageView {
     case "Delivered": {
       const at = releasableAt(deal, st)!;
       return now >= at
-        ? { status: "Delivered, client silent", detail: "The client said nothing during the silence window, so anyone can release the payment now.", tone: "ready" }
+        ? { status: "Delivered, client silent", detail: "The client said nothing during the silence window, so anyone can release the payment now. Until someone does, the client can still freeze it.", tone: "ready" }
         : { status: "Delivered", detail: `The client can approve or freeze it. Without an answer, anyone can release it from ${dateTime(at)} (${until(at, now)}).`, tone: "attention" };
     }
     case "Approved": {
       const at = releasableAt(deal, st)!;
       return now >= at
-        ? { status: "Approved", detail: "The waiting period is over. Anyone can release the payment now.", tone: "ready" }
-        : { status: "Approved", detail: `Payment can be released from ${dateTime(at)} (${until(at, now)}). Until then the client can still freeze it.`, tone: "attention" };
+        ? { status: "Approved", detail: "The waiting period is over. Anyone can release the payment now. Until someone does, the client can still freeze it.", tone: "ready" }
+        : { status: "Approved", detail: `Payment can be released from ${dateTime(at)} (${until(at, now)}). The client can freeze it until it is paid.`, tone: "attention" };
     }
     case "Disputed":
       return {
         status: "Frozen",
         detail: deal.resolver
-          ? "The client froze this stage. It ends in a split both sides agree on, or one the resolver decides."
-          : "The client froze this stage. With no resolver, only a split both sides agree on can end it.",
+          ? "The client froze this stage. It ends in a split both sides agree on, a split the resolver decides, or a refund from the provider."
+          : "The client froze this stage. With no resolver, only a split both sides agree on or a refund from the provider can end it.",
         tone: "attention",
       };
     case "Paid":

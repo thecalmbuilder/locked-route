@@ -1,6 +1,6 @@
 # Locked Route
 
-An escrow for cross-border service deposits on Stellar that assumes someone in the deal will be impersonated: the money can only ever leave to addresses fixed before the client pays.
+An escrow for cross-border service deposits on Stellar that assumes someone in the deal will be impersonated: the money can only ever leave to addresses named in the deal, and the payout address changes only if the client confirms it.
 
 - Live site (testnet): https://thecalmbuilder.github.io/locked-route/
 - Contract on testnet: [`CBSZMTK2GD6FCYVJDXUN5Y7WX43W3F2A2RKPNRCRDBVQFAXXYHCYHHVM`](https://stellar.expert/explorer/testnet/contract/CBSZMTK2GD6FCYVJDXUN5Y7WX43W3F2A2RKPNRCRDBVQFAXXYHCYHHVM)
@@ -35,8 +35,8 @@ stateDiagram-v2
   Pending --> Delivered: provider marks delivered
   Pending --> Approved: client approves early
   Delivered --> Approved: client approves
-  Delivered --> Frozen: client freezes
-  Approved --> Frozen: client freezes during the release delay
+  Delivered --> Frozen: client freezes, until paid
+  Approved --> Frozen: client freezes, until paid
   Approved --> Paid: anyone, after the release delay
   Delivered --> Paid: anyone, after the silence window
   Pending --> Refunded: anyone, after the delivery deadline
@@ -48,7 +48,9 @@ stateDiagram-v2
   Split --> [*]
 ```
 
-A split can also settle any stage that is not final, when one side offers it and the other accepts the same numbers. The provider can refund any stage that is not final.
+A split can also settle any stage that is not final, when one side offers it and the other accepts the same numbers. An offer stays open until it is accepted, replaced by a new offer, or the stage settles. The provider can refund any stage that is not final.
+
+**Freezing.** The client can freeze a delivered or approved stage until it is paid, also after its waiting time has ended, so a provider who is owed a due stage should release it promptly. A frozen stage ends in a split both sides accept, a split by the resolver, or a refund from the provider. Without a resolver there is no time limit: the money stays in the contract until the two sides agree or the provider refunds it.
 
 **Client cancellation.** The client may end the deal at any time. Each stage the provider has not yet delivered goes back to the client at the rate fixed for it at creation, and the provider side keeps the rest as a cancellation fee. A stage past its delivery deadline goes back in full. Delivered, approved and frozen stages are not touched. Only the client can cancel, and cancelling always costs the client the fee, so it gives no one a way to take money they are not owed.
 
@@ -65,7 +67,7 @@ Each row was checked against the contract code. The full analysis is in [docs/TH
 | The client's key is stolen | The thief can approve a release to the real payout address, freeze a stage, or cancel the deal, which settles undelivered stages at their fixed refund rates. The thief cannot pay anyone else. Refunds go to the client's account, which the thief now controls |
 | The payout account's own key is stolen | Payments that reach the payout address can be spent by the thief. The contract cannot protect an exit's own wallet |
 | The resolver is compromised or impersonated | A frozen stage can be split unfairly between the two real sides. Nothing goes to a third party |
-| The website is tampered with | The client's funding call names the payout address and total. If they do not match the deal, the contract rejects the payment. The deal can be checked on any block explorer |
+| The website is tampered with | The client's funding call names the payout address and total. If they do not match the deal, the contract rejects the payment. The signature does not cover the other terms, such as the waiting periods, refund rates and resolver, so a tampered page could misstate those. They cannot change after creation and can be checked on any block explorer |
 | A bug is found in the contract | Not ruled out. The contract is tested, not audited. It is small, has no admin key and no upgrade path, and the exits rule is tested with randomized call sequences |
 
 ## What the tests prove
@@ -97,7 +99,7 @@ Prerequisites:
 No environment variables or secrets are needed. The scripts create their own testnet accounts and fund them with Friendbot.
 
 ```
-# Contract tests: 59 tests, about five minutes on a first run in debug mode
+# Contract tests: 62 tests, about five minutes on a first run in debug mode
 # (cargo test --release runs them in about a minute after its own build)
 cargo test
 
