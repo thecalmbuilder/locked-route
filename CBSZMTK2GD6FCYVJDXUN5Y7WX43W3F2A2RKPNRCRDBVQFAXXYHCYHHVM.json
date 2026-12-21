@@ -2,7 +2,7 @@
  "contractId": "CBSZMTK2GD6FCYVJDXUN5Y7WX43W3F2A2RKPNRCRDBVQFAXXYHCYHHVM",
  "network": "testnet",
  "firstLedger": 6218842,
- "throughLedger": 6347027,
+ "throughLedger": 6365198,
  "gaps": [],
  "events": [
   {
