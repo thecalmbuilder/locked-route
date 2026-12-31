@@ -14,6 +14,10 @@ Escrow for cross-border service deposits whose payout address cannot be redirect
 
 A Soroban escrow for staged, cross-border service deposits. The money can only leave to the client, the provider's payout address or an agent, all named in the deal. Time rules let anyone trigger due releases and refunds. No admin key, no upgrade, no fee.
 
+## In plain words
+
+Locked Route is a digital safe for deposits you pay to someone you have never met, such as a freelancer, a host or an overseas seller. The money can only be paid to the people named in the deal or refunded to you, so a message saying "our payment details have changed" cannot redirect it.
+
 ## Links
 
 | Item | Link |

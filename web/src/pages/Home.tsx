@@ -9,7 +9,11 @@ export function Home() {
       <section className="hero" aria-labelledby="home-title">
         <div className="hero-text">
           <h1 id="home-title">Service deposits that cannot be redirected</h1>
-          <p className="lead">The contract can pay only three addresses, all named in the deal.</p>
+          <p className="lead">
+            Locked Route is a digital safe for deposits you pay to someone you have never met, such as a freelancer, a
+            host or an overseas seller. The money can only be paid to the people named in the deal or refunded to you, so
+            a message saying “our payment details have changed” cannot redirect it.
+          </p>
           <div className="actions">
             <Link className="button" to="/new">
               Create a deal

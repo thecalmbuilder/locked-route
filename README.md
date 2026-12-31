@@ -1,6 +1,8 @@
 # Locked Route
 
-An escrow for cross-border service deposits on Stellar that assumes someone in the deal will be impersonated: the money can only ever leave to addresses named in the deal, and the payout address changes only if the client confirms it.
+Locked Route is a digital safe for deposits you pay to someone you have never met, such as a freelancer, a host or an overseas seller. The money can only be paid to the people named in the deal or refunded to you, so a message saying "our payment details have changed" cannot redirect it.
+
+In technical terms, it is an escrow for cross-border service deposits on Stellar that assumes someone in the deal will be impersonated: the money can only ever leave to addresses named in the deal, and the payout address changes only if the client confirms it.
 
 - Live site (testnet): https://thecalmbuilder.github.io/locked-route/
 - Contract on testnet: [`CBSZMTK2GD6FCYVJDXUN5Y7WX43W3F2A2RKPNRCRDBVQFAXXYHCYHHVM`](https://stellar.expert/explorer/testnet/contract/CBSZMTK2GD6FCYVJDXUN5Y7WX43W3F2A2RKPNRCRDBVQFAXXYHCYHHVM)
